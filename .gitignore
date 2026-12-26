@@ -7,3 +7,13 @@ odom
 astrobot-lab/build/
 astrobot-lab/install/
 astrobot-lab/log/
+rosbags/
+__pycache__/
+*.pyc
+node_modules/
+ui/**/dist/
+ui/**/*.tsbuildinfo
+
+# Mission run outputs (scripts/run_mission.sh)
+runs/*
+!runs/.gitkeep
