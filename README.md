@@ -2,19 +2,19 @@
 
 **Open-source autonomy for lunar rovers, demonstrated in simulation.**
 
-[![Release](https://img.shields.io/badge/release-v0.1.0-2dd4bf)](https://github.com/jacoblambert/astrobot-lab/releases/tag/v0.1.0)
+[![Release](https://img.shields.io/badge/release-v0.1.0-2dd4bf)](https://github.com/Open-Space-Systems/astrobot-lab/releases/tag/v0.1.0)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 ![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-22314E)
 
-<a href="https://github.com/jacoblambert/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-demo.mp4"><img src="docs/media/demo.webp" width="100%" alt="The rover drives between rocks to a gold goal beacon in the simulator; an inset shows its own LiDAR map."></a>
+<a href="https://github.com/Open-Space-Systems/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-demo.mp4"><img src="docs/media/demo.webp" width="100%" alt="The rover drives between rocks to a gold goal beacon in the simulator; an inset shows its own LiDAR map."></a>
 
 Astrobot drives a rover through a rock field in [OmniLRS](https://github.com/OmniLRS/OmniLRS)
 (NVIDIA Isaac Sim) with no one at the controls. It localizes with GLIM LiDAR-IMU SLAM anchored
 by RTK-style fixes, builds terrain from raw LiDAR, drives with Nav2 and runs pluggable missions:
 explore an area, or find a resource and return.
 
-**[Demo video](https://github.com/jacoblambert/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-demo.mp4)** ·
-**[Launch deck (PDF)](https://github.com/jacoblambert/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-launch-deck.pdf)** ·
+**[Demo video](https://github.com/Open-Space-Systems/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-demo.mp4)** ·
+**[Launch deck (PDF)](https://github.com/Open-Space-Systems/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-launch-deck.pdf)** ·
 [Docs](#docs)
 
 > [!NOTE]
@@ -42,7 +42,7 @@ C++ flight-path packages on ROS 2 Jazzy, in a Space ROS based image.
 Needs an NVIDIA RTX GPU with the container toolkit, Docker Compose v2 and about 40 GB of disk.
 
 ```bash
-git clone --recursive https://github.com/jacoblambert/astrobot-lab.git astrobot && cd astrobot
+git clone --recursive https://github.com/Open-Space-Systems/astrobot-lab.git astrobot && cd astrobot
 ./docker/build_omnilrs_base.sh        # Isaac Sim + OmniLRS image
 docker compose build astrobot-dev     # ROS 2 workspace image
 scripts/run_mission.sh 42 explore_radius --console --eval

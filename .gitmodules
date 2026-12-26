@@ -1,6 +1,6 @@
 [submodule "OmniLRS"]
 	path = OmniLRS
-	url = https://github.com/jacoblambert/OmniLRS.git
+	url = https://github.com/Open-Space-Systems/OmniLRS.git
 	branch = astrobot/phase4-resource-layer
 [submodule "astrobot-lab/src/glim"]
 	path = astrobot-lab/src/glim
