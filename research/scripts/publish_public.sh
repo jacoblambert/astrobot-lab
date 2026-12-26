@@ -27,9 +27,12 @@ for path in research CLAUDE.md; do
   ! git cat-file -e "$TREE:$path" 2>/dev/null || { echo "$path is in the tree: cut the release first" >&2; exit 2; }
 done
 
-COMMIT=$(git commit-tree "$TREE" "${PARENT[@]}" -m "Astrobot ${VERSION#v}
+# MSG overrides the message, e.g. for a docs-only follow-up after a release:
+#   MSG="README: restore the banner" research/scripts/publish_public.sh v0.1.0
+MSG=${MSG:-"Astrobot ${VERSION#v}
 
-Open-source autonomy for lunar rovers, demonstrated in simulation. See CHANGELOG.md.")
+Open-source autonomy for lunar rovers, demonstrated in simulation. See CHANGELOG.md."}
+COMMIT=$(git commit-tree "$TREE" "${PARENT[@]}" -m "$MSG")
 git --no-pager log --stat --format='%H%n%an <%ae>%n%s%n' -1 "$COMMIT" | tail -5
 echo "parents: ${PARENT[*]:-none (first public commit)}  files: $(git ls-tree -r --name-only "$COMMIT" | wc -l)"
 read -rp "Push $COMMIT to $PUBLIC_URL main -- Enter to push, Ctrl-C to abort "

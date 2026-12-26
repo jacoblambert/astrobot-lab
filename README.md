@@ -1,12 +1,10 @@
-# Astrobot
+<a href="https://github.com/Open-Space-Systems/astrobot-lab/releases/tag/v0.1.0"><img src="docs/media/banner.jpg" width="100%" alt="Astrobot 0.1: open-source autonomy for planetary mobility. The rover in the 3D map its SLAM built, rocks in pink, its planned path in magenta."></a>
 
-**Open-source autonomy for lunar rovers, demonstrated in simulation.**
-
-[![Release](https://img.shields.io/badge/release-v0.1.0-2dd4bf)](https://github.com/Open-Space-Systems/astrobot-lab/releases/tag/v0.1.0)
-[![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
-![ROS 2 Jazzy](https://img.shields.io/badge/ROS_2-Jazzy-22314E)
-
-<a href="https://github.com/Open-Space-Systems/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-demo.mp4"><img src="docs/media/demo.webp" width="100%" alt="The rover drives between rocks to a gold goal beacon in the simulator; an inset shows its own LiDAR map."></a>
+<p align="center">
+  <a href="https://github.com/Open-Space-Systems/astrobot-lab/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-2dd4bf" alt="Release v0.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a>
+  <img src="https://img.shields.io/badge/ROS_2-Jazzy-22314E" alt="ROS 2 Jazzy">
+</p>
 
 Astrobot drives a rover through a rock field in [OmniLRS](https://github.com/OmniLRS/OmniLRS)
 (NVIDIA Isaac Sim) with no one at the controls. It localizes with GLIM LiDAR-IMU SLAM anchored
@@ -20,6 +18,9 @@ explore an area, or find a resource and return.
 > [!NOTE]
 > 0.1 is a simulation release: the position fixes come from simulator ground truth and nothing
 > runs on hardware yet. Space ROS compliance of the core is the goal of 0.2.
+
+<a href="https://github.com/Open-Space-Systems/astrobot-lab/releases/download/v0.1.0/astrobot-0.1-demo.mp4"><img src="docs/media/demo.webp" width="100%" alt="The rover drives between rocks to a gold goal beacon in the simulator; an inset shows its own LiDAR map."></a>
+<p align="center"><sub>Six operator goals through a rock field, 6× speed. Click for the full video.</sub></p>
 
 ## Architecture
 
