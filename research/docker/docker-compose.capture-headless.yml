@@ -1,0 +1,8 @@
+# Demo capture only (never gates): headless render cameras saved to disk with their poses
+# (OmniLRS src/environments_wrappers/ros2/demo_camera.py). No GUI window and no screen grab.
+# Used with docker-compose.yml by research/tools/media/capture_headless.sh.
+services:
+  astrobot-sim:
+    environment:
+      OMNILRS_DEMO_CAMS: ${OMNILRS_DEMO_CAMS:-}
+      OMNILRS_DEMO_CAMS_DIR: ${OMNILRS_DEMO_CAMS_DIR:-}

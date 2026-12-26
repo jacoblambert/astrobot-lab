@@ -1,0 +1,12 @@
+# Demo capture only (never gates): Isaac Sim with its GUI viewport, a follow camera on the rover
+# (viewport only, the world is unchanged) and the front camera. Used by
+# research/tools/media/capture_demo.sh with docker-compose.yml.
+services:
+  astrobot-sim:
+    environment:
+      OMNILRS_HEADLESS: "false"
+      OMNILRS_DISABLE_VIEWPORT_UPDATES: "false"
+      OMNILRS_VIEWPORT_FOLLOW: "true"
+      OMNILRS_GUI_CAPTURE_SIZE: ${OMNILRS_GUI_CAPTURE_SIZE:-1920x1080}
+      OMNILRS_VIEWPORT_OFFSET: ${OMNILRS_VIEWPORT_OFFSET:--4.5,-5.5,3.2}
+      OMNILRS_VIEWPORT_SMOOTH: ${OMNILRS_VIEWPORT_SMOOTH:-}

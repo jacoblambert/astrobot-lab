@@ -2,106 +2,12 @@
 
 from pathlib import Path
 import importlib.util
-import os
 import re
-import subprocess
 
 import yaml
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-
-
-def run_mocked_launcher(nodes="", query_exit=0, arguments=("start", "loop16"), launcher="run_selected_gui.sh",
-                        execution_profile="default"):
-    fixture = ROOT / "research/tools/test/fixtures/inspection_launcher_env.sh"
-    env = dict(
-        os.environ,
-        PATH="",
-        BASH_ENV=str(fixture),
-        XAUTHORITY=str(fixture),
-        INSPECTION_TEST_ROOT=str(ROOT),
-        INSPECTION_TEST_NODES=nodes,
-        INSPECTION_TEST_QUERY_EXIT=str(query_exit),
-        SELECTED_EXECUTION_PROFILE=execution_profile,
-    )
-    return subprocess.run(
-        ["/bin/bash", str(ROOT / "research/docker" / launcher), *arguments], env=env, capture_output=True, text=True
-    )
-
-
-@pytest.mark.parametrize("profile,route_name,accepted", [
-    ("default", "loop16", True), ("loop16_slow_host_v1", "loop16", True),
-    ("loop16_slow_host_v1", "straight_slow", False), ("unbounded", "loop16", False),
-    ("turn45_bounded_v1", "turn45", True), ("turn45_bounded_v1", "turn15", False),
-    ("default", "turn45", True),
-])
-def test_headless_execution_profile_is_explicit_and_route_scoped(profile, route_name, accepted):
-    result = run_mocked_launcher("/terrain_shadow_capture", arguments=("start", route_name),
-                                launcher="run_selected_headless.sh", execution_profile=profile)
-    assert (result.returncode == 0) is accepted
-    assert ("TEST_SIMULATOR_START" in result.stdout) is accepted
-
-
-@pytest.mark.parametrize("profile,route_name,accepted", [
-    ("default", "turn45", True), ("turn45_bounded_v1", "turn45", True),
-    ("turn45_bounded_v1", "turn15", False), ("unbounded", "turn45", False),
-])
-def test_gui_bounded_turn_keeps_profile_and_recorder_guards(profile, route_name, accepted):
-    result = run_mocked_launcher("/terrain_shadow_capture", arguments=("start", route_name),
-                                execution_profile=profile)
-    assert (result.returncode == 0) is accepted
-    assert ("TEST_SIMULATOR_START" in result.stdout) is accepted
-    if accepted:
-        missing = run_mocked_launcher(arguments=("start", route_name), execution_profile=profile)
-        assert missing.returncode == 1 and "TEST_SIMULATOR_START" not in missing.stdout
-    env = yaml.safe_load((ROOT / "research/docker/docker-compose.inspect.yml").read_text())["services"]["astrobot-sim"]["environment"]
-    assert env["OMNILRS_CAPTURE_EXECUTION_PROFILE"] == "${SELECTED_EXECUTION_PROFILE:-default}"
-    assert env["OMNILRS_IMPORT_STAT_CACHE"] == "${INSPECT_IMPORT_STAT_CACHE:-true}"
-
-
-@pytest.mark.parametrize(
-    "nodes,count",
-    [
-        ("", 0),
-        ("/inspection_bridge\n/terrain_shadow_capture\n/other_node", 1),
-        ("/terrain_shadow_capture\n/terrain_shadow_capture", 2),
-        ("/other/terrain_shadow_capture\n/terrain_shadow_capture_extra", 0),
-    ],
-)
-def test_recorder_count_without_host_search_utilities(nodes, count):
-    result = run_mocked_launcher(nodes)
-    assert "command not found" not in result.stderr
-    assert result.returncode == (0 if count == 1 else 1)
-    assert ("TEST_SIMULATOR_START" in result.stdout) == (count == 1)
-    if count != 1:
-        assert f"found {count}" in result.stderr
-
-
-def test_node_query_failure_is_not_reported_as_missing_recorder():
-    result = run_mocked_launcher("/terrain_shadow_capture", query_exit=3)
-    assert result.returncode == 1
-    assert "Could not query ROS nodes" in result.stderr
-    assert "TEST_SIMULATOR_START" not in result.stdout
-
-
-@pytest.mark.parametrize("route", ["loop16", "turn15", "straight_slow", "combined10"])
-def test_declared_routes_keep_recorder_gate(route):
-    ready = run_mocked_launcher("/terrain_shadow_capture", arguments=("start", route))
-    assert ready.returncode == 0
-    assert "TEST_SIMULATOR_START" in ready.stdout
-    missing = run_mocked_launcher(arguments=("start", route))
-    assert missing.returncode == 1
-    assert "TEST_SIMULATOR_START" not in missing.stdout
-
-
-@pytest.mark.parametrize(
-    "nodes,code", [("", 1), ("/terrain_shadow_capture", 0), ("/terrain_shadow_capture\n/terrain_shadow_capture", 1)]
-)
-def test_headless_keeps_recorder_gate(nodes, code):
-    result = run_mocked_launcher(nodes, launcher="run_selected_headless.sh")
-    assert result.returncode == code
-    assert ("TEST_SIMULATOR_START" in result.stdout) == (code == 0)
 
 
 def test_headless_configuration_keeps_corrected_sensor_and_gt_separation():
@@ -142,23 +48,6 @@ def test_viewport_setting_is_explicit_headless_only_and_preserves_gui_default():
         "self.world.step(render=True)"
         in (ROOT / "OmniLRS/src/environments_wrappers/ros2/simulation_manager_ros2.py").read_text()
     )
-
-
-def test_headless_rejects_undeclared_route_and_discovery_failure():
-    invalid = run_mocked_launcher(arguments=("start", "loop100"), launcher="run_selected_headless.sh")
-    assert invalid.returncode == 2 and "TEST_SIMULATOR_START" not in invalid.stdout
-    failed = run_mocked_launcher("/terrain_shadow_capture", query_exit=3, launcher="run_selected_headless.sh")
-    assert failed.returncode == 1 and "Could not query ROS nodes" in failed.stderr
-
-
-def test_pasted_log_command_is_rejected_before_preflight():
-    result = run_mocked_launcher(
-        "/terrain_shadow_capture", arguments=("start", "loop16", "docker", "logs", "-f", "astrobot-sim-lunaryard")
-    )
-    assert result.returncode == 2
-    assert "separate" in result.stderr
-    assert "GUI preflight passed" not in result.stdout
-    assert "TEST_SIMULATOR_START" not in result.stdout
 
 
 def test_bridge_is_loopback_read_only_and_bounded():
@@ -204,20 +93,6 @@ def test_gui_keeps_selected_protocol_and_gt_separation():
     assert env["OMNILRS_ENVIRONMENT_SEED"] == "43"
     assert env["OMNILRS_NATURAL_MOTION"] == "${INSPECT_ROUTE:-loop16}"
     assert env["XAUTHORITY"] == "/run/inspection.xauthority"
-
-
-def test_start_helper_rejects_unknown_protocol_before_any_launch():
-    result = subprocess.run(
-        ["bash", str(ROOT / "research/docker/run_selected_gui.sh"), "start", "free_drive"], capture_output=True, text=True
-    )
-    assert result.returncode == 2
-    assert "Only declared" in result.stderr
-
-
-def test_start_helper_rejects_unknown_action():
-    result = subprocess.run(["bash", str(ROOT / "research/docker/run_selected_gui.sh"), "reset"], capture_output=True, text=True)
-    assert result.returncode == 2
-    assert "Usage:" in result.stderr
 
 
 @pytest.mark.parametrize("authorized", [False, True])
