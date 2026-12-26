@@ -30,15 +30,8 @@ accepted ones on `localization/absolute_pose`, which the GLIM extension
 a position-only `GPSFactor` and a yaw-only prior on the live pose key, matched by timestamp.
 The fault-injection run in `docs/running.md` exercises the outage path.
 
-### How strongly RTK constrains GLIM
-
-`abs_constraint` in `astrobot_bringup/config/glim/config_ros.json` sets `gate_dist: 0` and
-`huber_k: 0`: a fix is never gated or down-weighted inside GLIM (the supervisor does the gating).
-That does not make RTK dominate a frame: with `sigma_floor` 0.05 m its information is about 400
-against 1000 for GLIM's scan-match prior. RTK bounds drift because it is an absolute prior on every
-pose (the scan prior only ties each pose to a local map that drifts with the rover), and in a
-feature-poor divergence it keeps the pose near truth, so scan matching recovers instead of running
-away. To make RTK stronger per frame, lower the scan prior's precision, not the gate.
+RTK bounds drift because it is an absolute prior on every pose; GLIM never gates it
+(`abs_constraint` in `config/glim/config_ros.json`), the supervisor does.
 
 ## gt_diagnostics
 

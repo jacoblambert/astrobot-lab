@@ -4,12 +4,12 @@ Single-rover lunar autonomy in simulation: OmniLRS / Isaac Sim (lunar yard) + RO
 Space ROS base image. GLIM SLAM (RTK-anchored) → astrobot_terrain → Nav2 (MPPI / Smac 2D) →
 mission manager (pluginlib strategies), plus a web Ops console. Release 0.1 = sim/demo; 0.2 =
 Space ROS compliance of the core packages. README.md, docs/architecture.md, docs/extending.md,
-docs/running.md describe the system; docs/decision-2026-10.md is the history of the v2 stack.
+docs/running.md describe the system; research/docs/decision-2026-10.md is the history of the v2 stack.
 
 ## Rules
 
 - The user manages git: never commit, tag, push or branch. Prepare a script instead.
-- Branches: `dev/phase-5` holds everything, research and debug tooling under `research/`; `main`
+- Branches: `dev/v0.1` holds everything, research and debug tooling under `research/`; `main`
   is cut from it without `research/` (research/scripts/cut_release.sh, run by the user).
 - Simulator teardown: `docker compose stop astrobot-sim && docker compose rm -f astrobot-sim`.
   Never `docker compose down` (it would remove astrobot-dev too).
