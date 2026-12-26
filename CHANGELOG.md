@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-26)
 
 First release: lunar-rover autonomy in simulation (OmniLRS / Isaac Sim, ROS 2 Jazzy on a
 Space ROS base image).
@@ -26,6 +26,9 @@ Space ROS base image).
 - **Ops console**: web console (`ui/astrobot-console`) and backend (`astrobot_ui_backend`):
   terrain, mission and GT layers, supervisor and terrain status, teleop goals; ground truth in
   the exact RTK home frame. It shows an offline frame and reconnects while the backend is down.
+- **Demo media**: launch deck (PDF) and demo videos are attached to the GitHub release; the
+  README loops are in `docs/media`. The console backend's camera topic is a parameter
+  (`camera_topic`, default `/front_camera/mono/rgb`, the simulator camera of `--camera`).
 - **Images**: the dev image builds GTSAM 4.3a0 and gtsam_points 1.2.1 from pinned tags (no PPA
   drift) and the GLIM forks at their pinned commits; a `.dockerignore` keeps the build context small.
 - **Validation** (2026-11-21, C++ stack): six mission gates pass (seeds 42 / 411 / 7 ×

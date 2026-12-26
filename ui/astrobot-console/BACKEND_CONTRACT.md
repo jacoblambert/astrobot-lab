@@ -56,8 +56,9 @@ clouds, so it adds little load to a run.
 - `GET /api/health`, `GET /api/state?include_maps=false`, `GET /api/robots`.
 - `GET /api/maps`, `GET /api/maps/metadata`, `GET /api/maps/{layer}`.
 - `GET /api/cameras`, `GET /api/cameras/{camera_key}/snapshot.jpg?max_width=640&quality=72`:
-  camera metadata and the latest frame as a JPEG (`camera_0/image_raw`, with
-  `run_mission.sh --camera`). Raw images never go through the WebSocket.
+  camera metadata and the latest frame as a JPEG (`camera_0/image_raw`, from the `camera_topic`
+  parameter, default `/front_camera/mono/rgb`, with `run_mission.sh --camera`). Raw images never go
+  through the WebSocket.
 - `POST /api/robots/{robot}/teleop_goal` with `{ "x": number, "y": number, "yaw"?: number,
   "frame_id": "map" }`: the only command endpoint. It publishes `teleop/goal`; the exploration
   manager accepts it only with `mission_mode: teleop_click`.

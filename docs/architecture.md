@@ -8,16 +8,24 @@ container; the simulator runs in `astrobot-sim`. Both use ROS domain 177 with Cy
 astrobot-sim (Isaac Sim + OmniLRS, lunar yard)
   /astrobot_0/lidar_selected/points   PointCloud2, 10 Hz LiDAR windows   -> GLIM
   /astrobot_0/lidar_selected/chunks   PointCloud2, 60 Hz native ticks   -> terrain
-  /astrobot_0/imu_physics, odom       IMU, wheel odometry                -> GLIM, supervisor, TF
+  /astrobot_0/imu_physics             IMU                                -> GLIM
+  /astrobot_0/odom                    wheel odometry                     -> supervisor, TF
+  /astrobot_0/imu                     IMU (Isaac helper)                 -> supervisor (gravity reference)
   /gt/base_link_pose, /gt/map, resource/<name>/sample   ground truth (sim / eval only)
   <- /astrobot_0/cmd_vel
 
 localization_supervisor ──spawns──> glim_rosnode (slam_raw)
   - restarts GLIM from a stationary RTK + gravity reference, after a terrain map reset
   - gates /rtk/pose against GLIM's own position (per axis) -> localization/absolute_pose
+    (the heading is not gated: it sets GLIM's starting orientation and enters its smoother
+    as a yaw prior)
   - relays slam_raw/* -> slam/* only from a validated epoch
   - localization/status: state, epoch, motion_permitted
-synthetic_rtk (sim)       /gt/base_link_pose -> /rtk/pose (noise 0.02 m + 0.001 m per m)
+synthetic_rtk (sim)       /gt/base_link_pose -> /rtk/pose: position (noise 0.02 m + 0.001 m per m)
+                          and heading (noise 0.01 rad), as orientation + yaw covariance
+GLIM RTK constraint       localization/absolute_pose (the supervisor's gated relay of /rtk/pose)
+                          -> position factor + yaw-only prior on the odometry smoother
+                          (astrobot_glim_extensions, config/glim/config_ros.json)
 map_to_odom_tf            slam/pose_corrected + odom -> TF map -> odom
 terrain                   native chunks + slam_raw/revisions + /clock
                           -> terrain/local_costmap   6 m window, 10 Hz (Nav2 local costmap)
@@ -33,7 +41,7 @@ ui_backend (optional)     everything above -> web console on :8080
 
 ## Frames
 
-- `map`: the SLAM map, anchored by the RTK fixes. map = world − home, with home
+- `map`: the SLAM map, anchored by the RTK position and heading fixes. map = world − home, with home
   (−20, −20) in the simulator world, so the spawn at world (20, 18) is map (40, 38)
   (`astrobot_bringup/config/sim.yaml`).
 - `odom` -> `base_link`: wheel odometry from the simulator. `map` -> `odom` comes from

@@ -377,7 +377,10 @@ class UiBridgeNode(Node):
         self.create_subscription(Path, "plan", self._plan_cb, 5)
         self.create_subscription(String, "diagnostics", self._diagnostics_cb, 10)
         self.create_subscription(String, "exploration/status", self._mission_cb, 10)
-        self.create_subscription(Image, "camera_0/image_raw", self._camera_cb("camera_0/image_raw"), sensor_qos)
+        # The simulator's front camera (run_mission.sh --camera) publishes on /front_camera/mono/rgb;
+        # the console keys it as camera_0/image_raw.
+        camera_topic = str(self.declare_parameter("camera_topic", "/front_camera/mono/rgb").value)
+        self.create_subscription(Image, camera_topic, self._camera_cb("camera_0/image_raw"), sensor_qos)
         self.teleop_goal_pub = self.create_publisher(PoseStamped, "teleop/goal", 10)
 
     def _touch(self, topic: str) -> None:
