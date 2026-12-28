@@ -52,8 +52,8 @@ struct Ground
   float slope_x{0.0f};     ///< dz/dx and dz/dy of that plane
   float slope_y{0.0f};
   float roughness{0.0f};   ///< m, spread of the ground cells around about the plane
-  /// m, what stands above the ground in the cell (0 if unseen): the mean of its returns plus
-  /// twice their spread, capped by its highest return. Stable under sensor noise.
+  /// m, what stands above the fitted plane in the cell (0 if unseen): the mean of its returns
+  /// plus twice their spread, capped by its highest return. Stable under sensor noise.
   float relief{0.0f};
   float support{0.0f};     ///< cells of ground that made the plane
 };

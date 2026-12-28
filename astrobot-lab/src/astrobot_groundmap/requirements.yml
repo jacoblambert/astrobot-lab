@@ -83,3 +83,8 @@ requirements:
     module: "M4"
     origin: user-2026-12-28
     text: "What stands above the ground in a cell is measured from the mean and spread of its returns, not from its single highest return: at 10 mm of range noise no open-ground cell exceeds 0.03 m, rocks of 0.08 m and more are found at a 0.05 m threshold, and two thirds of the 0.06 m rocks at 0.03 m"
+  - id: GMP-17
+    status: active
+    module: "M4"
+    origin: user-2026-12-28
+    text: "Relief is measured from the ground plane fitted around the cell, not from the cell's own ground: a low rock whose cells lie thin and close to the plane keeps its height above the plane"

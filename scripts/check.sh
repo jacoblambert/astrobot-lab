@@ -36,7 +36,7 @@ MIN_TESTS=(astrobot_interfaces:4 astrobot_terrain:16 astrobot_localization:21
   astrobot_glim_extensions:2 astrobot_control:8 astrobot_exploration:9 astrobot_bringup:0
   astrobot_sim:8 astrobot_eval:12 astrobot_ui_backend:9 astrobot_sim_lite:26
   astrobot_testing:6 astrobot_lio:53
-  astrobot_supervisor:15 astrobot_lidar_driver:4 astrobot_groundmap:23)
+  astrobot_supervisor:15 astrobot_lidar_driver:4 astrobot_groundmap:24)
 
 # shellcheck disable=SC1091
 source /etc/ros_setup.sh >/dev/null 2>&1

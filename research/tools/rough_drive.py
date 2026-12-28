@@ -110,14 +110,26 @@ class Scene:
         return out[1:]
 
 
-def plan(scene, start, low, high, count, reach):
-    """Greedy tour: line a wheel up on the nearest reachable rock of the wanted height."""
+def plan(scene, start, low, high, count, reach, band=0.0, centre_every=0):
+    """Greedy tour: line a wheel up on the nearest reachable rock of the wanted height.
+
+    With `band` the rocks are taken in rising bands of that height (count split evenly), so the
+    hardest come last; every `centre_every`-th rock passes under the middle of the body."""
     position, legs, used = np.array(start), [], set()
     side = 1.0
-    while len(legs) < count:
+    bands = [(low, high)] if band <= 0 else [
+        (a, min(a + band, high)) for a in np.arange(low, high - 1e-9, band)]
+    quota = [count * (k + 1) // len(bands) for k in range(len(bands))]
+    current = 0
+    while len(legs) < count and current < len(bands):
+        if len(legs) >= quota[current]:
+            current += 1
+            continue
+        lo, hi = bands[current]
+        centred = centre_every > 0 and len(legs) % centre_every == centre_every - 1
         order = sorted(
             (np.linalg.norm(r[0] - position), i) for i, r in enumerate(scene.rocks)
-            if i not in used and low <= r[1] <= high and np.linalg.norm(r[0] - start) < reach)
+            if i not in used and lo <= r[1] <= hi and np.linalg.norm(r[0] - start) < reach)
         chosen = None
         for distance, i in order[:40]:
             centre, proud, width = scene.rocks[i]
@@ -125,7 +137,8 @@ def plan(scene, start, low, high, count, reach):
                 continue
             d = (centre - position) / distance
             n = np.array([-d[1], d[0]])
-            line = centre - side * WHEEL_Y * n       # the body's line when a wheel is on the rock
+            # The body's line when a wheel, or the middle of the body, is on the rock.
+            line = centre - (0.0 if centred else side * WHEEL_Y) * n
             before, after = line - 1.2 * d, line + 1.0 * d
             if not (scene.free(before) and scene.clear_line(before, after)):
                 continue
@@ -135,10 +148,13 @@ def plan(scene, start, low, high, count, reach):
             chosen = (i, approach + [after], proud)
             break
         if chosen is None:
-            break
+            current += 1
+            quota = [max(q, len(legs)) for q in quota]
+            continue
         i, waypoints, proud = chosen
         used.add(i)
-        legs.append(dict(rock=i, proud=proud, xy=scene.rocks[i][0].tolist(), waypoints=waypoints))
+        legs.append(dict(rock=i, proud=proud, xy=scene.rocks[i][0].tolist(), waypoints=waypoints,
+                         line='centre' if centred else 'wheel'))
         position = waypoints[-1]
         side = -side
     home = scene.path(position, start)
@@ -155,6 +171,7 @@ class Driver(Node):
         self.log = open(args.log, 'w', buffering=1) if args.log else None
         self.queue, self.leg, self.progress = None, None, None
         self.backing_until = 0.0
+        self.stuck_run = 0
         self.create_timer(0.05, self.step)
 
     def on_pose(self, msg):
@@ -174,14 +191,16 @@ class Driver(Node):
         xy, yaw, now = self.pose
         if self.queue is None:
             scene = Scene(self.args.sim_dir, self.args.high)
-            legs, home = plan(scene, xy, self.args.low, self.args.high, self.args.targets, self.args.reach)
+            legs, home = plan(scene, xy, self.args.low, self.args.high, self.args.targets, self.args.reach,
+                              self.args.band, self.args.centre_every)
             self.queue = []
             for leg in legs:
                 for k, w in enumerate(leg['waypoints']):
-                    self.queue.append((np.array(w), leg if k == len(leg['waypoints']) - 1 else None))
+                    self.queue.append((np.array(w), leg, k == len(leg['waypoints']) - 1))
             for w in home:
-                self.queue.append((np.array(w), None))
-            self.note(event='plan', t=now, rocks=[(leg['rock'], round(leg['proud'], 3)) for leg in legs],
+                self.queue.append((np.array(w), None, False))
+            self.note(event='plan', t=now,
+                      rocks=[(leg['rock'], round(leg['proud'], 3), leg['line']) for leg in legs],
                       waypoints=len(self.queue), start=xy.tolist())
             self.progress = (now, xy.copy())
         cmd = Twist()
@@ -195,25 +214,33 @@ class Driver(Node):
                 self.leg = 'done'
                 self.note(event='done', t=now, xy=xy.tolist())
             return
-        target, leg = self.queue[0]
+        target, leg, last = self.queue[0]
         delta = target - xy
         distance = float(np.linalg.norm(delta))
         if distance < 0.20:
             self.queue.pop(0)
-            if leg is not None:
-                self.note(event='crossed', t=now, rock=leg['rock'], proud=leg['proud'], xy=leg['xy'])
+            if last:
+                self.stuck_run = 0
+                self.note(event='crossed', t=now, rock=leg['rock'], proud=leg['proud'], xy=leg['xy'],
+                          line=leg['line'])
             self.progress = (now, xy.copy())
             return
         if np.linalg.norm(xy - self.progress[1]) > 0.3:
             self.progress = (now, xy.copy())
         elif now - self.progress[0] > 25.0:
             # No progress: back off, drop the waypoints of this rock.
+            self.stuck_run += 1
             self.note(event='stuck', t=now, xy=xy.tolist(), target=target.tolist(),
-                      rock=leg['rock'] if leg else None)
-            while self.queue and self.queue[0][1] is None:
+                      rock=leg['rock'] if leg else None, proud=leg['proud'] if leg else None,
+                      line=leg['line'] if leg else None, on_the_rock=bool(last),
+                      in_a_row=self.stuck_run)
+            # Drop the rest of this rock's waypoints (or, on the way home, the next one).
+            self.queue.pop(0)
+            while leg is not None and self.queue and self.queue[0][1] is leg:
                 self.queue.pop(0)
-            if self.queue:
-                self.queue.pop(0)
+            if self.stuck_run >= 4:
+                self.queue = []     # wedged: backing off no longer frees the rover
+                self.note(event='wedged', t=now, xy=xy.tolist())
             self.backing_until = now + 6.0
             self.progress = (now + 6.0, xy.copy())
             return
@@ -229,6 +256,9 @@ def main():
     parser.add_argument('--low', type=float, default=0.03)
     parser.add_argument('--high', type=float, default=0.10)
     parser.add_argument('--targets', type=int, default=25)
+    parser.add_argument('--band', type=float, default=0.0, help='m: take rocks in rising bands')
+    parser.add_argument('--centre-every', type=int, default=0,
+                        help='every n-th rock passes under the middle of the body')
     parser.add_argument('--reach', type=float, default=12.0, help='m from the start')
     parser.add_argument('--speed', type=float, default=0.22)
     parser.add_argument('--namespace', default='/astrobot_0')
@@ -237,12 +267,14 @@ def main():
     args = parser.parse_args()
     if args.plan_only:
         scene = Scene(args.sim_dir, args.high)
-        legs, home = plan(scene, np.array(args.plan_only), args.low, args.high, args.targets, args.reach)
+        legs, home = plan(scene, np.array(args.plan_only), args.low, args.high, args.targets, args.reach,
+                          args.band, args.centre_every)
         length, p = 0.0, np.array(args.plan_only)
         for w in [w for leg in legs for w in leg['waypoints']] + home:
             length += float(np.linalg.norm(np.array(w) - p))
             p = np.array(w)
-        print(f'{len(legs)} rocks, {length:.0f} m; standing', [round(leg['proud'], 2) for leg in legs])
+        print(f'{len(legs)} rocks, {length:.0f} m; standing',
+              [(round(leg['proud'], 2), leg['line'][0]) for leg in legs])
         return
     rclpy.init()
     rclpy.spin(Driver(args))

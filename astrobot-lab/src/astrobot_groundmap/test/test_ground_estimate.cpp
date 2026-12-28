@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Covers: GMP-10, GMP-11
+// Covers: GMP-10, GMP-11, GMP-17
 
 #include <gtest/gtest.h>
 
@@ -92,6 +92,38 @@ TEST(GroundEstimate, ARockOnASlopeDoesNotLiftTheGround)
   EXPECT_NEAR(ground[60 * 80 + 60].ground, 0.1 * 6.05 + 0.05 * 6.05, 0.005);
 }
 
+TEST(GroundEstimate, ALowRockLyingThinOnThePlaneKeepsItsRelief)
+{
+  // A rock whose cells average 0.025 m above the ground, with a top near 0.055 m: thin and
+  // close enough to the plane to pass for ground. Measured from its own height it would read
+  // 0.03 m; measured from the plane around it, what it is.
+  const int n = 60;
+  std::vector<Composed> cells(n * n);
+  for (int row = 0; row < n; ++row) {
+    for (int column = 0; column < n; ++column) {
+      Composed & cell = cells[row * n + column];
+      const bool rock = row >= 30 && row < 32 && column >= 30 && column < 32;
+      const float plane = 0.04f * 0.1f * column - 0.02f * 0.1f * row;
+      cell.height = plane + (rock ? 0.025f : 0.0f);
+      cell.spread = rock ? 0.015f : 0.002f;
+      cell.weight = 1.0f;
+      cell.low = plane;
+      cell.high = plane + (rock ? 0.07f : 0.004f);
+      cell.step = 0.0f;
+    }
+  }
+  std::vector<Ground> ground(cells.size());
+  GroundEstimator estimator{GroundConfig()};
+  estimator.estimate(cells.data(), n, n, 0.1, ground.data());
+  EXPECT_NEAR(ground[30 * n + 30].relief, 0.055, 0.01);
+  EXPECT_LT(ground[20 * n + 20].relief, 0.01);
+  GroundConfig from_cell;
+  from_cell.relief_from_plane = false;
+  GroundEstimator old{from_cell};
+  old.estimate(cells.data(), n, n, 0.1, ground.data());
+  EXPECT_LT(ground[30 * n + 30].relief, 0.04);
+}
+
 TEST(GroundEstimate, RefusesAnInvalidConfiguration)
 {
   GroundConfig config;
@@ -147,15 +179,6 @@ TEST(GroundEstimate, RocksOnRollingGroundSeenByTheRover)
       const double x = ox + (column + 0.5) * 0.1, y = oy + (row + 0.5) * 0.1;
       const double error = std::abs(g.ground - world.ground(x, y));
       (world.surface(x, y) - world.ground(x, y) > 0.05 ? under : open).push_back(error);
-      if (error > 0.08 && std::getenv("GM_DEBUG") != nullptr) {
-        const Composed & c = cells[row * n + column];
-        std::printf(
-          "  bad %.2f %.2f  err %.3f  surface-ground %.3f  cell h-gt %.3f spread %.3f w %.2f  "
-          "support %.1f  from start %.1f m\n", x, y, error,
-          world.surface(x, y) - world.ground(x, y),
-          c.height - world.ground(x, y), c.spread, c.weight, g.support,
-          std::hypot(x - 30.0, y - 30.0));
-      }
     }
   }
   int rocks = 0, found = 0;

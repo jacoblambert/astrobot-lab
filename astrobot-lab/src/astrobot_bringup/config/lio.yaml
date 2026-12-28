@@ -16,5 +16,10 @@
     accel_noise: 0.1
     # Above the rover's limit (0.18 m/s): bounds the estimator's velocity.
     max_speed: 0.25
+    # Sweep handed to the ground map (lio/registered_sweep). 0: the 0.10 m cloud the estimator
+    # adds to its own map; above 0: a separate cloud at that cell size (m), out to sweep_range.
+    # On the rough-world drive 0.05 and 0.03 found the same rocks as 0.10.
+    sweep_downsample: 0.0
+    sweep_range: 10.0
     # Under the 0.1 stack the transforms come from map_to_odom_tf and the simulator's odometry.
     publish_tf: false
