@@ -1,0 +1,67 @@
+# Requirements whose package does not exist yet; each moves to its package when it is created.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: LSN-03
+    status: planned
+    module: "M5, M6"
+    origin: lesson
+    text: "Inflation or clearance must be at least the circumscribed radius 0.737 m; 0.60 choked the controller"
+  - id: LSN-04
+    status: planned
+    module: "M4"
+    origin: lesson
+    text: "Unknown under the unpadded body is free; an obstacle's unknown flank within 0.20 m is lethal"
+  - id: LSN-05
+    status: planned
+    module: "M5, M6"
+    origin: lesson
+    text: "Collision checks use the full padded footprint area, not centre plus perimeter"
+  - id: LSN-06
+    status: planned
+    module: "M4, M6"
+    origin: lesson
+    text: "Obstacles out of view behind the rover must stay lethal for the controller"
+  - id: LSN-07
+    status: planned
+    module: "M6"
+    origin: lesson
+    text: "The controller must not reverse into unobserved space (seed 411 backed into a rock at `vx_min` −0.05)"
+  - id: LSN-08
+    status: planned
+    module: "M5, M7"
+    origin: lesson
+    text: "Goal checks use the footprint at the goal; the 0.495 m front overhang exceeds the 0.435 m inscribed radius"
+  - id: LSN-09
+    status: planned
+    module: "M7"
+    origin: lesson
+    text: "Home on or beside an obstacle: return to the nearest clear cell within `home_approach_radius_m`"
+  - id: LSN-10
+    status: planned
+    module: "M7, M9"
+    origin: lesson
+    text: "Online coverage must read at or below ground truth (visit margin above SLAM p95)"
+  - id: LSN-11
+    status: planned
+    module: "M7"
+    origin: lesson
+    text: "The front LiDAR never sees the ground beside the body; reachability must be seeded and reveal goals bounded"
+  - id: LSN-12
+    status: planned
+    module: "M9"
+    origin: lesson
+    text: "Evaluation anchors coverage and home at the ground-truth start, and ignores ground truth before the clock runs"
+  - id: LSN-13
+    status: planned
+    module: "M6"
+    origin: lesson
+    text: "In-place turns above 120° skid the base off its point; cap them"
+  - id: LSN-14
+    status: planned
+    module: "M9"
+    origin: lesson
+    text: "Rocks stay non-instanced, or the RTX LiDAR cannot see them"

@@ -1,0 +1,27 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: EVAL-01
+    status: planned
+    module: "M9"
+    origin: audit-0.1
+    text: "No localization status received counts as fault-free (`mission_eval.py:498`)"
+  - id: EVAL-02
+    status: planned
+    module: "M9"
+    origin: audit-0.1
+    text: "Reference validity depends on wall time (`mission_eval.py:491`)"
+  - id: EVAL-03
+    status: planned
+    module: "M9"
+    origin: audit-0.1
+    text: "Contact body 1 cm shorter than the chassis; a spawn rock is exempt for the whole run (`contacts.py:35`, `:104-147`)"
+  - id: EVAL-04
+    status: planned
+    module: "M9"
+    origin: audit-0.1
+    text: "`coverage_gain_fraction` has two meanings"

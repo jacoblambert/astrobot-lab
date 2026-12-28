@@ -1,0 +1,15 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: IFC-01
+    status: active
+    module: "M1"
+    origin: roadmap-0.2
+    text: "The fields, types and constants of every interface are frozen in a contract shared by the core and the tooling; a change fails until the contract is updated on purpose"
+  - id: IFC-02
+    status: active
+    module: "M1"
+    origin: roadmap-0.2
+    text: "Messages on the SLAM-to-terrain path are bounded: a keyframe correction carries at most 256 changed keyframes per part and serialises under 32 KiB; a registered sweep carries at most 131072 points and serialises under 2 MiB"

@@ -1,0 +1,226 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: LIO-001
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Rotation maths (exponential, logarithm, right Jacobian and its inverse) is exact to numerical precision over the whole angle range, including near zero and near pi"
+  - id: LIO-002
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "IMU propagation follows analytic trajectories (rest, free fall, constant-rate circle) with second-order accuracy, and subtracts the estimated biases"
+  - id: LIO-003
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The error-state transition matrix equals the numeric derivative of the propagation; the propagated covariance stays symmetric positive definite and grows at the configured noise densities"
+  - id: LIO-004
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Gravity is a parameter with no default in the code path; initial attitude from a stationary IMU is refused when the measured force differs from the configured gravity by more than 20 %"
+  - id: LIO-005
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The local map returns the true nearest neighbours within its search radius and thins dense returns to a minimum spacing"
+  - id: LIO-006
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The local map allocates once: when full it refuses new voxels and says so, trimming frees the voxels left behind, and its size stays bounded over a 2 km drive"
+  - id: LIO-010
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Ladder L1: on easy synthetic ground (rock field, lines, arcs, turns in place, stops) front-end drift is at most 1 % of the distance travelled, with sensor noise, IMU bias and LiDAR dropouts, separately and together"
+  - id: LIO-011
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A stationary rover does not drift: position within 1 cm and heading within 0.1 degree"
+  - id: LIO-012
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The direction of gravity in the odometry frame is estimated: after the first turn the up direction is known within 0.2 degree whatever the accelerometer bias at start"
+  - id: LIO-020
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Ladder L2: on bare rolling ground, a 13 % slope, a crater traverse, fast turns in place, a step in the IMU biases, half the field of view lost for 30 s and a field with one rock per 240 m2, front-end drift is at most 2 % of the distance travelled"
+  - id: LIO-021
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Each sweep reports how well the scan constrains every direction; a direction below the threshold is reported degenerate and takes nothing from the scan. A bare plane is reported degenerate on more than 95 % of its sweeps"
+  - id: LIO-022
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The base does not slide sideways nor leave the ground (velocity constraint), its speed estimate stays within the rover's limit, and an optional forward-speed hint (wheel odometry or commanded speed) is used when fresh: with it a bare plane is held within 2 %"
+  - id: LIO-025
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Every point is placed with the pose at its own time (per-point times from the driver): on fast turns with a sensor that sweeps during the scan, dropping the times makes the error at least 1.5 times larger"
+  - id: LIO-024
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Ladder L2 with a physics engine's IMU (60 Hz, contact jolts of 1 m/s2 with heavy tails, accelerometer one sample late, start on a slope with a turn in place): drift within 2 %, and the up direction never off by more than 1 degree, with the accelerometer noise the rover's configuration declares"
+  - id: LIO-023
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A scan match that moves the IMU prediction beyond its uncertainty plus a margin is refused once and the uncertainty widened, so a disagreement that persists is accepted"
+  - id: LIO-030
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The pose-graph solver recovers a perturbed noise-free graph exactly, removes accumulated drift when a loop closes, and leaves a fixed keyframe untouched"
+  - id: LIO-031
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Gravity observations level the map frame; landmark observations tie two passes together; a false closure under a robust kernel stands out by its residual and can be disabled"
+  - id: LIO-032
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Solve time is bounded: a graph the size of a 2 km mission (2,000 keyframes, closures every 10 m) solves in under 2 s (measured: 37 ms)"
+  - id: LIO-040
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Submap registration recovers the relative pose of two views from a first guess 0.4 m and 6 degrees off, reports bare ground as unconstrained, and fits a different place visibly worse (residual, points off the surface)"
+  - id: LIO-041
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "After a loop closed at home the home position error is at most 0.10 m and the keyframe trajectory error at most 0.15 m RMS on loops of 50 and 200 m, 0.60 m RMS on a single 1,000 m loop closed only at home (ladder L3)"
+  - id: LIO-042
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "No false loop closure is accepted: a closure must fit tightly, constrain every direction and agree with the rest of the graph; a planted false candidate is rejected and leaves the graph unchanged"
+  - id: LIO-044
+    status: active
+    module: "M2"
+    origin: omnilrs-rtx-noise-2026-12-28
+    text: "The limit on a closure's fit error follows the sensor: it is taken relative to the measured thickness of the target's surfaces, so a true closure is accepted at 0, 10 and 30 mm of range noise and a different place is refused at each"
+  - id: LIO-043
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The map frame has its origin and heading at the first keyframe and is levelled by the gravity observations of the keyframes; map <- odom is refreshed after every solve"
+  - id: LIO-050
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Rocks are extracted from a keyframe cloud as landmarks: at least 70 % of the rocks 0.15 m tall or more within 8 m are found, at least 90 % of what is found is a rock, and bare sloping ground gives none"
+  - id: LIO-051
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A constellation of rocks is matched to the rocks seen earlier across 6 m and 20 degrees of drift with missed and new rocks; unrelated constellations and fewer than six common rocks are never a match"
+  - id: LIO-052
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "When drift is beyond what registration can start from, a constellation match proposes the closure, which is then verified like any other; without rocks no closure is accepted; keyframes stop at the configured capacity"
+  - id: LIO-053
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A restart of the odometry keeps the map and its frame: the new run starts where the map last had the rover, looks for itself at every keyframe, and is tied back to the older map by a verified closure"
+  - id: LIO-054
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The clouds kept by the back end follow the area mapped, not the time driven: ground driven again adds no clouds once a closure ties it to the earlier pass"
+  - id: LIO-055
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Over 2 km and three hours on the same ground the home and trajectory errors stay within their targets, a sweep is processed in under 100 ms, a graph solve in under 100 ms, and the stored clouds stay those of one pass"
+  - id: LIO-056
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A sweep never waits for the back end: closure search and graph solve run on a thread of the mapper's own (0.2 to 0.4 s per attempt on OmniLRS sweeps), with the same map as when run inline, through a restart of the odometry too"
+  - id: LIO-060
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Every registered sweep is reported with a sweep id strictly increasing within its epoch and the keyframe it belongs to; every keyframe is reported when created and again whenever its pose in the map moves, under a revision number that increases by one"
+  - id: LIO-061
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "When the odometry cannot use its sweeps the estimator reports LOST after 0.5 s and restarts the odometry after 2 s under a new epoch; the map, its frame and the keyframe ids go on, and the accelerometer bias learnt before is handed over so the new run starts level"
+  - id: LIO-062
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A run of the odometry is reported INITIALIZING until it has tracked a sweep, whatever its sweeps are like, and a run that has not tracked is never restarted: a blind sensor at start-up cannot read as tracking, nor use up the supervisor's restart budget"
+  - id: LIO-070
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The estimator node is a lifecycle node that configures only with gravity and the mounting poses of IMU and LiDAR set; active, it publishes per sweep the status, the odometry, tf odom -> base and map -> odom, the registered sweep, and the keyframe corrections in parts of at most 256 keyframes under consecutive revisions"
+  - id: LIO-071
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A point cloud whose fields, point step, data length, point times or stamp do not add up is refused whole and counted; the node goes on"
+  # From the 0.1 audit ledger and experiment history (moved from requirements-unassigned.yml).
+  - id: GLX-01
+    status: planned
+    module: "M2"
+    origin: audit-0.1
+    text: "Fix association needs a later fix to close the window. With fixes sparser than the 5 s smoother lag, none is ever fused. Verified"
+    test: "One fix every 10 s gives exactly one correction per fix"
+  - id: GLX-02
+    status: planned
+    module: "M2"
+    origin: audit-0.1
+    text: "Global revisions republish every frame ever seen: message size grows with run length (about 5 MB after 1 h), and the module invalidates itself at 100,000 frames (about 2.8 h)"
+    test: "3 h of synthetic frames: bounded message size and memory, no self-invalidation"
+  - id: GLX-03
+    status: planned
+    module: "M2"
+    origin: audit-0.1
+    text: "Any smoother exception ends the epoch, although the GLIM fork catches it to keep the node alive"
+    test: "Recoverable and unrecoverable solver failures tested separately"
+  - id: GLX-04
+    status: planned
+    module: "M2"
+    origin: audit-0.1
+    text: "Yaw prior is a Pose3 prior on rz: biased on compound slopes (about 2° at 15°/15°, derived, not run)"
+    test: "At roll = pitch = 15° with the true yaw, the residual is zero"
+  - id: GLX-05
+    status: planned
+    module: "M2"
+    origin: audit-0.1
+    text: "A fix is applied at the frame stamp, up to 0.05 s away"
+    test: "Fix applied at its own stamp"
+  - id: GLX-06
+    status: closed
+    module: "package retired; GLX-01 to 05 carry the behaviour"
+    origin: audit-0.1
+    text: "Snapshot service can throw out of its callback; diagnostics counters inflated; revision label off after a refused publish"
+  - id: LSN-01
+    status: active
+    module: "M2"
+    origin: lesson
+    text: "Gravity is a parameter, lunar 1.62 m/s² in the sim; Earth gravity hard-coded in the estimator caused months of divergence"
+  - id: LSN-02
+    status: active
+    module: "M2"
+    origin: lesson
+    text: "Scan matching can be confidently wrong on feature-poor ground; a kinematic residual check must be able to down-weight a scan"

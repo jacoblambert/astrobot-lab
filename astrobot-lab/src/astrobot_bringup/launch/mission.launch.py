@@ -17,6 +17,9 @@ Astrobot mission: localization, terrain, Nav2, command mux and the mission manag
 
   ros2 launch astrobot_bringup mission.launch.py mission:=explore_radius
 
+slam:=lio runs astrobot_lio (LiDAR-inertial, no RTK) under its supervisor instead of GLIM; a
+temporary adapter gives the 0.1 terrain and transform nodes the topics they expect.
+
 Requires the simulator nav stream (docker-compose.yml, OMNILRS_GT_TF_ENABLED=false). SLAM,
 terrain and Nav2 start after slam_start_delay (the sim publishes clock and sensors first); the
 mission manager starts after mission_start_delay. Mission parameters come from
@@ -26,7 +29,7 @@ astrobot_exploration/config/<mission>.yaml, or any file passed as mission_params
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, TimerAction
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
 from launch_ros.actions import Node, PushRosNamespace
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -60,15 +63,52 @@ def generate_launch_description():
         source_file=share('config', 'command_mux.yaml'), root_key=ns, convert_types=True,
         param_rewrites={})
 
+    glim = IfCondition(PythonExpression(["'", LaunchConfiguration('slam'), "' == 'glim'"]))
+    lio = IfCondition(PythonExpression(["'", LaunchConfiguration('slam'), "' == 'lio'"]))
+    groundmap = IfCondition(PythonExpression([
+        "'", LaunchConfiguration('slam'), "' == 'lio' and '", LaunchConfiguration('groundmap'),
+        "' == 'true'"]))
+    rtx = IfCondition(PythonExpression(["'", LaunchConfiguration('lidar'), "' == 'rtx'"]))
+    shadow = IfCondition(
+        PythonExpression(["'", LaunchConfiguration('lidar'), "' == 'physx_rtx_shadow'"]))
     localization_and_navigation = GroupAction([
         PushRosNamespace(ns),
+        # lidar:=rtx. The simulator publishes raw RTX scans (OMNILRS_NAV_LIDAR=rtx); this driver
+        # publishes the two navigation streams the PhysX LiDAR otherwise publishes itself.
+        Node(
+            package='astrobot_lidar_driver', executable='rtx_lidar_driver', output='screen',
+            condition=rtx, parameters=[sim_time]),
+        # lidar:=physx_rtx_shadow. The PhysX LiDAR navigates; the RTX LiDAR and its driver run
+        # beside it under lidar_rtx/ (recordings of the same drive under sensor noise).
+        Node(
+            package='astrobot_lidar_driver', executable='rtx_lidar_driver', output='screen',
+            condition=shadow, parameters=[sim_time],
+            remappings=[('lidar_selected/points', 'lidar_rtx/points'),
+                        ('lidar_selected/chunks', 'lidar_rtx/chunks')]),
         # Owns the SLAM (GLIM) child process; motion permission for everything below.
         Node(
             package='astrobot_localization', executable='localization_supervisor',
-            name='localization_supervisor', output='screen',
+            name='localization_supervisor', output='screen', condition=glim,
             parameters=[{
                 **sim_time, 'config_path': LaunchConfiguration('glim_config'),
                 'map_topic': 'terrain/local_costmap'}]),
+        # slam:=lio. No name here: a name would also rename the estimator node this process
+        # hosts ("lio"); the parameters and remappings below reach both.
+        Node(
+            package='astrobot_supervisor', executable='localization_supervisor',
+            output='screen', condition=lio,
+            parameters=[LaunchConfiguration('lio_config'), sim_time],
+            remappings=[('imu', 'imu_physics'), ('points', 'lidar_selected/points')]),
+        Node(
+            package='astrobot_localization', executable='lio_adapter', name='lio_adapter',
+            output='screen', condition=lio,
+            parameters=[LaunchConfiguration('lio_config'), sim_time]),
+        # groundmap:=true (with slam:=lio). The 0.2 ground map beside the 0.1 terrain: it reads
+        # the estimator's registered sweeps and keyframe corrections and publishes groundmap/*.
+        # Nothing navigates on it yet.
+        Node(
+            package='astrobot_groundmap', executable='groundmap', output='screen',
+            condition=groundmap, parameters=[sim_time]),
         Node(
             package='astrobot_localization', executable='map_to_odom_tf',
             name='slam_map_to_odom_tf', output='screen',
@@ -112,6 +152,7 @@ def generate_launch_description():
     # Simulation only: noisy RTK fixes from ground truth (map = world - home).
     synthetic_rtk = Node(
         package='astrobot_sim', executable='synthetic_rtk', name='synthetic_rtk', output='screen',
+        condition=glim,
         parameters=[
             share('config', 'sim.yaml'),
             {**sim_time, 'dropout_prob': as_float('rtk_dropout_prob'),
@@ -151,6 +192,17 @@ def generate_launch_description():
             'glim_config',
             default_value=share('config', 'glim'),
             description='GLIM configuration directory (selected LiDAR, lunar IMU, RTK)'),
+        DeclareLaunchArgument(
+            'slam', default_value='glim',
+            description='glim (0.1: GLIM with RTK) | lio (0.2: astrobot_lio, no RTK)'),
+        DeclareLaunchArgument('lio_config', default_value=share('config', 'lio.yaml')),
+        DeclareLaunchArgument(
+            'groundmap', default_value='false',
+            description='true: run the 0.2 ground map beside the 0.1 terrain (slam:=lio)'),
+        DeclareLaunchArgument(
+            'lidar', default_value='physx',
+            description='physx (the simulator publishes the navigation streams) | rtx '
+                        '(raw RTX scans through rtx_lidar_driver) | physx_rtx_shadow'),
         DeclareLaunchArgument('slam_start_delay', default_value='15.0'),
         DeclareLaunchArgument('mission_start_delay', default_value='35.0'),
         DeclareLaunchArgument('start_diagnostics', default_value='true'),

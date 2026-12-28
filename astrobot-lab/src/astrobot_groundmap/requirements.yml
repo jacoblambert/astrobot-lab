@@ -1,0 +1,80 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: GMP-01
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The ground map checks its whole configuration at construction and refuses one it cannot honour (a patch that does not reach patch spacing plus sensor range, zero sizes)"
+  - id: GMP-02
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "No point is stored: a cell keeps the weighted mean, spread, lowest and highest height of its returns in 16 bytes, in the levelled frame of the keyframe its patch was opened at; a slope inside a cell is not counted as thickness"
+  - id: GMP-03
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "A keyframe correction moves the patch anchored to it and rewrites no cell; the composed map follows"
+  - id: GMP-04
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Memory has a fixed ceiling: blocks come from a pool of configured size, and at the ceiling the patch farthest from the rover is let go, never the ground around it"
+  - id: GMP-05
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Memory follows area, not time: ground driven again while the estimate is tied to the map is written to the patch already there"
+  - id: GMP-06
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "With true poses and 10 mm of range noise, the composed ground of the synthetic worlds (flat, slopes of 5 to 20 degrees, rolling ground with rocks, crater, step) is within 5 mm RMS and 10 mm at 95 % of the true ground, 5 mm thick, and patches agree at their seams within 10 mm"
+  - id: GMP-07
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Three laps of a 50 m loop hold no more memory than one lap (within 10 %)"
+  - id: GMP-08
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "With astrobot_lio in front (IMU with biases, 10 mm of LiDAR noise) the map of a 50 m loop closed at home is at most 5 mm thick, within 20 mm RMS of the true ground, and its patches agree within 20 mm"
+  - id: GMP-09
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "A map built on drifting poses and then corrected keyframe by keyframe matches the map built on the corrected poses directly (within 4 mm RMS); the correction of a 50 m loop takes less than 5 ms and rewrites no cell"
+  - id: GMP-10
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The ground at a cell is a plane fitted to the cells around it, reweighted so that what stands above the ground stops lifting it: under a rock on a slope the ground is the slope (within 1 cm on an exact map), the rock's relief is its height, and no ground is given where too little is known around"
+  - id: GMP-11
+    status: active
+    module: "M4"
+    origin: lesson-2026-06-18-seed7-apron
+    text: "On mounds of 0.2 m with 250 rocks seen by the synthetic rover at 10 mm of noise, the ground is within 15 mm (95 %) of the true ground in the open and 40 mm under rocks, at least 90 % of rocks whose top was seen show 60 % of their height as relief, and a 20 m window takes under 20 ms"
+  - id: GMP-12
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Over 2 km (500 m out and back, twice) under a 16 MiB ceiling: memory stays under the ceiling, the time to add a sweep and to compose and estimate the 20 m around the rover does not grow with distance (within 1.5 times the first leg, 30 ms at worst), and the ground within 4 m of the rover stays known and within 10 mm (95 %)"
+  - id: GMP-13
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The map can be composed in the odometry frame, where the patches being written to stay where the odometry put them: a correction of the map does not move the ground around the rover there"
+  - id: GMP-14
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The node publishes the ground around the rover in the odometry frame and the tiles of the map in the map frame; a keyframe correction is applied once all its parts arrived, republishes the tiles it moved and leaves the ground around the rover where it was"
+  - id: GMP-15
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The node recomposes no more than its budget of tiles per tick, nearest to the rover first, and reports what waits, its memory and its times in its status"

@@ -1,0 +1,24 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: UI-01
+    status: planned
+    module: "M10"
+    origin: audit-0.1
+    text: "Console backend binds 0.0.0.0, wildcard CORS with credentials, no authentication on the goal endpoint"
+    test: "Localhost by default; foreign Origin refused"
+  - id: UI-02
+    status: planned
+    module: "M10, M7"
+    origin: audit-0.1
+    text: "Teleop goal coordinates not validated (NaN, 1e9). Not run"
+    test: "POST NaN, inf, 1e9: 422 and nothing published"
+  - id: UI-03
+    status: planned
+    module: "M10"
+    origin: audit-0.1
+    text: "Backend threading: unlocked writes from the web thread; synchronous snapshot on the event loop"

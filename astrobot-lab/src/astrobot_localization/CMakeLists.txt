@@ -53,11 +53,16 @@ target_include_directories(map_to_odom_tf PRIVATE include)
 target_link_libraries(map_to_odom_tf Eigen3::Eigen)
 ament_target_dependencies(map_to_odom_tf rclcpp geometry_msgs nav_msgs tf2_ros astrobot_interfaces)
 
+# Temporary (0.2 stage 1): astrobot_lio behind the 0.1 terrain and transform contracts.
+add_executable(lio_adapter src/lio_adapter_node.cpp)
+target_link_libraries(lio_adapter Eigen3::Eigen)
+ament_target_dependencies(lio_adapter rclcpp geometry_msgs astrobot_interfaces)
+
 install(DIRECTORY include/ DESTINATION include)
 install(TARGETS localization_supervisor DESTINATION lib/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core supervisor_node
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
-install(TARGETS map_to_odom_tf DESTINATION lib/${PROJECT_NAME})
+install(TARGETS map_to_odom_tf lio_adapter DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

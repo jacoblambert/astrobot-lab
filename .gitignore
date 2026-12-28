@@ -17,3 +17,7 @@ ui/**/*.tsbuildinfo
 # Mission run outputs (scripts/run_mission.sh)
 runs/*
 !runs/.gitkeep
+astrobot-lab/build-core/
+astrobot-lab/install-core/
+astrobot-lab/log-core/
+*.ctu-info

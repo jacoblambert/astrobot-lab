@@ -1,0 +1,103 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: EXP-01
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "A goal with no response or result never times out; after the mission budget the manager waits on the cancel forever and never returns home. Verified"
+    test: "Fake action server that accepts and never answers; the executor leaves the goal in bounded time and still returns home"
+  - id: EXP-02
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Return-home is one goal under the fixed 240 s ceiling with one attempt: about 43 m of path at 0.18 m/s. A single abort also fails the mission. Verified"
+    test: "Return from 60 m in `sim_lite` completes; one injected abort is retried"
+  - id: EXP-03
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Frontier tier can never produce a candidate: reachable cells are more than 0.75 m from unknown, a frontier must touch one. `info_weight`, `home_penalty_weight`, `min_frontier_cells` are inert. Inherited from the Python reference, so parity cannot see it. Verified"
+    test: "Known-free 3 m disc, unknown outside, coverage cells visited: at least one frontier candidate"
+  - id: EXP-04
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Coverage completion is checked against stale stats: one extra goal after the threshold, and status coverage is frozen while driving"
+    test: "Poses cross the coverage goal during a goal: next action is return-home"
+  - id: EXP-05
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Precheck-rejection livelock: about 30 or more rejected candidates never drain, so no reveal, no blacklist, no motion until the budget"
+    test: "Planner stub rejecting everything: reveal or return-home in bounded time"
+  - id: EXP-06
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "`clusters()` truncates in scan order before sorting by size; speckle hides large frontiers. Latent behind EXP-03"
+    test: "100 single-cell clusters plus one 50-cell cluster: the large one is returned"
+  - id: EXP-07
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Mission clock starts in the constructor, possibly at sim time 0, and counts waiting and hold time"
+    test: "Node started with `/clock` at 500 s: first `elapsed_sec` near 0"
+  - id: EXP-08
+    status: planned
+    module: "M7 (with M4 tiles)"
+    origin: audit-0.1
+    text: "Resource and coverage state are bound to map indices and a fixed extent; wiped on resize, misaligned on shift"
+    test: "Resize and shift the map between samples: world positions preserved"
+  - id: EXP-09
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Home and visited cells are taken from every pose with no validity gate; a NaN pose reaches a float-to-int cast"
+    test: "NaN then valid pose: home is the valid one, nothing visited"
+  - id: EXP-10
+    status: planned
+    module: "M6, M7"
+    origin: audit-0.1
+    text: "Goal tolerance 0.65 m against the 0.15 m visit margin: a succeeded goal can leave its cell unvisited"
+    test: "A succeeded goal marks its target cell, or the config is rejected"
+  - id: EXP-11
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Health freshness is a 0.5 s wall window measured in the thread that does the heavy work"
+    test: "2000 × 2000 map: goal sent in the same cycle"
+  - id: EXP-12
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Exceptions can escape callbacks: bad map resolution, invalid UTF-8 in JSON, map size not checked (`exploration_node.cpp:313-345`)"
+  - id: EXP-13
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Supervisor death mid-goal: goal not cancelled, status `localization_hold` forever (`exploration_node.cpp:360`)"
+  - id: EXP-14
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Resume re-sends count against `max_goals`; resumed goals have score 0 and are preempted"
+  - id: EXP-15
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Teleop: yaw of exactly 0 replaced by rover yaw, no cancel path, goals dropped silently when servers are down"
+  - id: EXP-16
+    status: planned
+    module: "M7"
+    origin: audit-0.1
+    text: "Timeout semantics disagree: 0 means \"never expire\" for blacklist, \"forget at once\" for recent goals"
+  - id: EXP-17
+    status: planned
+    module: "M5, M7"
+    origin: audit-0.1
+    text: "Precheck: timed-out request not cancelled; path planned on one map and judged on another"

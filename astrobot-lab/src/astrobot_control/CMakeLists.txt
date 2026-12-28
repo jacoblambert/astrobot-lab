@@ -40,6 +40,11 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_command_mux test/test_command_mux.cpp)
   target_link_libraries(test_command_mux ${PROJECT_NAME}_core)
+  find_package(astrobot_testing REQUIRED)
+  ament_add_gtest(test_command_mux_node test/test_command_mux_node.cpp)
+  target_link_libraries(test_command_mux_node command_mux_node astrobot_testing::astrobot_testing)
+  ament_target_dependencies(test_command_mux_node
+    rclcpp astrobot_interfaces geometry_msgs std_msgs)
 endif()
 
 ament_package()

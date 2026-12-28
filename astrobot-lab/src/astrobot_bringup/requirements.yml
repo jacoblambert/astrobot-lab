@@ -1,0 +1,23 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: OPS-06
+    status: planned
+    module: "M8"
+    origin: audit-0.1
+    text: "`use_sim_time` and the namespace are hard-coded in `nav2.yaml` and the GLIM config; synthetic RTK launched outside `astrobot_0`"
+  - id: OPS-07
+    status: planned
+    module: "M8"
+    origin: audit-0.1
+    text: "Startup ordering by 15 s and 35 s wall timers"
+  - id: CFG-01
+    status: planned
+    module: "M8"
+    origin: audit-0.1
+    text: "Robot geometry and frames are defined in six places with two meanings; only the terrain node loads robot.yaml"
+    test: "Every node reads robot.yaml; a test fails on a second definition"

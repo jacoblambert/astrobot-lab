@@ -1,0 +1,36 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: CTL-01
+    status: planned
+    module: "M6"
+    origin: audit-0.1
+    text: "Permission gate sits after the velocity smoother: after any hold the next command goes out at full value, no ramp. Verified"
+    test: "Drop permission 0.15 s mid-stream: output slew after re-grant within the limit"
+  - id: CTL-02
+    status: planned
+    module: "M6"
+    origin: audit-0.1
+    text: "Heartbeat timeout is a hard-coded 0.1 s wall time; each trip clears the command caches"
+    test: "Status at 50 Hz with 150 ms jitter: count zero outputs; parameter exists"
+  - id: CTL-03
+    status: planned
+    module: "M6, M10"
+    origin: audit-0.1
+    text: "E-stop is unlatched and volatile, and nothing publishes it; the console has no e-stop"
+    test: "Mux started after a latched e-stop outputs zero"
+  - id: CTL-04
+    status: planned
+    module: "M6, M8"
+    origin: audit-0.1
+    text: "Mux clamps (0.30 m/s, 1.50 rad/s) exceed the navigation limits (0.18, 0.8); `require_localization` true only through launch"
+    test: "Mux limits at or below controller limits, from one source"
+  - id: CTL-05
+    status: active
+    module: "M6"
+    origin: roadmap-0.2
+    text: "The command mux node forwards the selected source within its limits and outputs zero on a stale command, an emergency stop, hold mode, a source that is not selected, and a missing, denied or stale motion permission"
