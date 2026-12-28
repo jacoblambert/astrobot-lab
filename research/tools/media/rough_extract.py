@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""
+Extract what the rough-world video shows from a recorded drive (run in astrobot-dev).
+
+  rough_extract.py <bag dir> <out dir> [--namespace /astrobot_0]
+
+Writes: truth.npy (t x y z qx qy qz qw), sweeps.npz (per registered sweep kept: stamp, the
+estimator's odometry pose, a sample of its points in the odometry frame), grids.npz (the
+groundmap/local windows at 1 Hz: stamp, origin, ground and relief as float16), status.json.
+"""
+import argparse
+import json
+import os
+
+import numpy as np
+from rclpy.serialization import deserialize_message
+import rosbag2_py
+from rosidl_runtime_py.utilities import get_message
+from scipy.spatial.transform import Rotation
+
+
+def reader(path, topics):
+    r = rosbag2_py.SequentialReader()
+    r.open(rosbag2_py.StorageOptions(uri=path, storage_id='mcap'), rosbag2_py.ConverterOptions('', ''))
+    types = {t.name: get_message(t.type) for t in r.get_all_topics_and_types()}
+    r.set_filter(rosbag2_py.StorageFilter(topics=[t for t in topics if t in types]))
+    while r.has_next():
+        topic, data, _ = r.read_next()
+        yield topic, deserialize_message(data, types[topic])
+
+
+def stamp(header):
+    return header.stamp.sec + 1e-9 * header.stamp.nanosec
+
+
+def pose7(p):
+    return [p.position.x, p.position.y, p.position.z,
+            p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('bag')
+    parser.add_argument('out')
+    parser.add_argument('--namespace', default='/astrobot_0')
+    parser.add_argument('--points', type=int, default=1500, help='points kept per sweep')
+    parser.add_argument('--sweep-stride', type=int, default=2)
+    parser.add_argument('--grids-bag', help='take groundmap/* from this bag (a node rerun on the recording)')
+    args = parser.parse_args()
+    ns = args.namespace
+    os.makedirs(args.out, exist_ok=True)
+    rng = np.random.default_rng(0)
+    truth, sweep_t, sweep_pose, sweep_points, sweep_count = [], [], [], [], []
+    grid_t, grid_origin, grid_ground, grid_relief, grid_shape = [], [], [], [], None
+    status, last_grid, n = [], -1e9, 0
+    first = ['/gt/base_link_pose', ns + '/lio/registered_sweep']
+    ground = [ns + '/groundmap/local', ns + '/groundmap/status']
+    import itertools
+    stream = reader(args.bag, first + ground) if not args.grids_bag else itertools.chain(
+        reader(args.bag, first), reader(args.grids_bag, ground))
+    for topic, msg in stream:
+        if topic == '/gt/base_link_pose':
+            truth.append([stamp(msg.header)] + pose7(msg.pose))
+        elif topic == ns + '/lio/registered_sweep':
+            n += 1
+            pose = pose7(msg.odom_from_body)
+            sweep_t.append(stamp(msg.header))
+            sweep_pose.append(pose)
+            if n % args.sweep_stride:
+                sweep_count.append(0)
+                continue
+            points = np.asarray(msg.points, dtype=np.float32).reshape(-1, 3)
+            if len(points) > args.points:
+                points = points[rng.choice(len(points), args.points, replace=False)]
+            world = points @ Rotation.from_quat(pose[3:]).as_matrix().T.astype(np.float32) + \
+                np.array(pose[:3], dtype=np.float32)
+            sweep_points.append(world.astype(np.float32))
+            sweep_count.append(len(world))
+        elif topic == ns + '/groundmap/local':
+            t = stamp(msg.header)
+            if t - last_grid < 0.95:
+                continue
+            last_grid = t
+            grid_shape = (msg.height, msg.width, float(msg.resolution))
+            grid_t.append(t)
+            grid_origin.append([msg.origin_x, msg.origin_y])
+            grid_ground.append(np.asarray(msg.ground, dtype=np.float32).astype(np.float16))
+            grid_relief.append(np.asarray(msg.relief, dtype=np.float32).astype(np.float16))
+        elif topic == ns + '/groundmap/status':
+            status.append(dict(t=stamp(msg.header), bytes=int(msg.bytes), patches=int(msg.patches),
+                               add_ms=float(msg.add_ms), local_ms=float(msg.local_ms),
+                               tiles_ms=float(msg.tiles_ms), revision=int(msg.revision)))
+    np.save(os.path.join(args.out, 'truth.npy'), np.array(truth))
+    np.savez(os.path.join(args.out, 'sweeps.npz'), t=np.array(sweep_t), pose=np.array(sweep_pose),
+             count=np.array(sweep_count), points=np.concatenate(sweep_points))
+    np.savez(os.path.join(args.out, 'grids.npz'), t=np.array(grid_t), origin=np.array(grid_origin),
+             shape=np.array(grid_shape), ground=np.stack(grid_ground), relief=np.stack(grid_relief))
+    json.dump(status, open(os.path.join(args.out, 'status.json'), 'w'))
+    print(f'{len(truth)} truth poses, {len(sweep_t)} sweeps ({len(sweep_points)} kept), '
+          f'{len(grid_t)} grids {grid_shape}, {len(status)} status')
+
+
+if __name__ == '__main__':
+    main()

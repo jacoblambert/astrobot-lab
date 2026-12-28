@@ -69,6 +69,7 @@ Odometry::Odometry(const OdometryConfig & config)
   cloud_.reserve(3 * kMaxPoints);
   matched_.reserve(3 * kMaxPoints);
   registered_.reserve(3 * kMaxPoints);
+  sweep_.reserve(config.sweep_downsample > 0.0 ? 3 * kMaxPoints : 0);
   cell_keys_.assign(kCellSlots, kNoCell);
   cell_sums_.assign(4 * kCellSlots, 0.0f);
   cell_used_.reserve(kMaxPoints);
@@ -224,15 +225,18 @@ State Odometry::state_at(double t, size_t * hint) const
   return propagate(knot.state, knot.gyro, knot.accel, t - knot.t, config_.gravity);
 }
 
-void Odometry::downsample(double cell, std::vector<float> * out)
+void Odometry::downsample(double cell, std::vector<float> * out, double range)
 {
   out->clear();
   cell_used_.clear();
   const float inverse = static_cast<float>(1.0 / cell);
   const size_t mask = kCellSlots - 1;
   const size_t count = cloud_.size() / 3;
+  const float range2 = std::isfinite(range) ? static_cast<float>(range * range) :
+    std::numeric_limits<float>::infinity();
   for (size_t i = 0; i < count; ++i) {
     const float * p = &cloud_[3 * i];
+    if (p[0] * p[0] + p[1] * p[1] + p[2] * p[2] > range2) {continue;}
     const int64_t key = cell_key(p, inverse);
     uint64_t h = static_cast<uint64_t>(key) * 0x9E3779B97F4A7C15ull;
     h ^= h >> 29;
@@ -323,6 +327,9 @@ SweepResult Odometry::add_sweep(
   }
   downsample(config_.downsample, &matched_);
   downsample(config_.map_downsample, &registered_);
+  if (config_.sweep_downsample > 0.0) {
+    downsample(config_.sweep_downsample, &sweep_, config_.sweep_range);
+  }
   result.points = static_cast<int>(matched_.size() / 3);
 
   if (map_.points() == 0) {

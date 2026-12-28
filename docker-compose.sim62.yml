@@ -8,6 +8,8 @@ services:
     environment:
       # OmniLRS v4 takes the robot from cfg/robot/<name>.yaml (docker/run_omnilrs.sh passes robot=<name>).
       - OMNILRS_ROBOT=astrobot
+      # World: lunaryard_40m (the 0.1 world) or lunaryard_40m_rough (small rocks restored).
+      - OMNILRS_ENVIRONMENT=${OMNILRS_ENVIRONMENT:-lunaryard_40m}
       # The service runs as root (its cache volumes and run folders are root-owned); Kit 110 refuses that otherwise.
       - OMNI_KIT_ALLOW_ROOT=1
       - OMNI_KIT_ACCEPT_EULA=YES
@@ -22,6 +24,9 @@ services:
       - OMNILRS_RTX_PROBE_STATIC=${OMNILRS_RTX_PROBE_STATIC:-}
       - OMNILRS_RTX_PROBE_PROFILE=${OMNILRS_RTX_PROBE_PROFILE:-}
       - OMNILRS_RTX_PROBE_NOISE=${OMNILRS_RTX_PROBE_NOISE:-}
+      # Capture only: headless render cameras for videos (demo_camera.py); empty = off.
+      - OMNILRS_DEMO_CAMS=${OMNILRS_DEMO_CAMS:-}
+      - OMNILRS_DEMO_CAMS_DIR=${OMNILRS_DEMO_CAMS_DIR:-}
     volumes:
       - ./OmniLRS-v4:/workspace/omnilrs:rw
       - isaac62-kit-cache:/isaac-sim/kit/cache:rw

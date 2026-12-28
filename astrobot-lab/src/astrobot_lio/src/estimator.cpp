@@ -126,6 +126,17 @@ const EstimatorOutput & Estimator::add_sweep(
       t_end, out.odom_from_base, out.up_in_base, up_sigma, points_.data(), points_.size() / 3);
     out.registered = true;
     out.points = &points_;
+    if (config_.odometry.sweep_downsample > 0.0) {
+      const std::vector<float> & sweep = odometry_->last_sweep();
+      sweep_points_.resize(sweep.size());
+      for (size_t i = 0; i + 2 < sweep.size(); i += 3) {
+        const Vector3 q = base_from_imu * Vector3(sweep[i], sweep[i + 1], sweep[i + 2]);
+        sweep_points_[i] = static_cast<float>(q.x());
+        sweep_points_[i + 1] = static_cast<float>(q.y());
+        sweep_points_[i + 2] = static_cast<float>(q.z());
+      }
+      out.points = &sweep_points_;
+    }
     out.sweep_id = next_sweep_id_++;
     const int last = static_cast<int>(mapper_.keyframes()) - 1;
     out.keyframe_id = static_cast<uint64_t>(last);

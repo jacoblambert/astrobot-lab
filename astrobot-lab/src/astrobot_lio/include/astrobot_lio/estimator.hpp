@@ -121,6 +121,7 @@ private:
   Mapper mapper_;
   EstimatorOutput output_;
   std::vector<float> points_;
+  std::vector<float> sweep_points_;   ///< the terrain's sweep, base frame
   std::vector<KeyframeUpdate, Eigen::aligned_allocator<KeyframeUpdate>> changed_;
   std::vector<Pose, Eigen::aligned_allocator<Pose>> reported_;
   uint64_t next_sweep_id_{1};

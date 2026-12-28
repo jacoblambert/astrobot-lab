@@ -55,6 +55,10 @@ struct OdometryConfig
   double max_range{60.0};          ///< m
   double downsample{0.25};         ///< m; one point per cell of this size is matched
   double map_downsample{0.10};     ///< m; one point per cell of this size is added to the map
+  /// m; the sweep handed to the terrain: one point per cell of this size, within sweep_range
+  /// of the sensor. 0: the map's points (map_downsample, every range).
+  double sweep_downsample{0.0};
+  double sweep_range{10.0};        ///< m
   int max_iterations{5};
   double point_sigma{0.03};        ///< m; standard deviation given to a point-to-plane residual
   double max_neighbour_distance{0.5};   ///< m; not above the map voxel size
@@ -165,6 +169,11 @@ public:
   /// The points of the last sweep, deskewed, in the IMU frame at the end of the sweep
   /// (x0 y0 z0 ...), at the map downsampling resolution.
   const std::vector<float> & last_points() const {return registered_;}
+  /// The same sweep for the terrain: denser and near the rover (sweep_downsample, sweep_range).
+  const std::vector<float> & last_sweep() const
+  {
+    return config_.sweep_downsample > 0.0 ? sweep_ : registered_;
+  }
   size_t dropped_imu() const {return dropped_imu_;}
 
 private:
@@ -183,7 +192,10 @@ private:
   void step(const Vector3 & gyro, const Vector3 & accel, double dt);
   State state_at(double t, size_t * hint) const;
   /// Voxel-grid downsample of `cloud_` into `out` (centroid per cell).
-  void downsample(double cell, std::vector<float> * out);
+  /// Points farther than `range` from the IMU are left out.
+  void downsample(
+    double cell, std::vector<float> * out,
+    double range = std::numeric_limits<double>::infinity());
   int update(SweepResult * result);
   /// Kalman update with one scalar measurement: `row` * error = `innovation`.
   void scalar_update(
@@ -221,6 +233,7 @@ private:
   std::vector<float> cloud_;        ///< deskewed sweep in the end-of-sweep IMU frame
   std::vector<float> matched_;      ///< downsampled for matching
   std::vector<float> registered_;   ///< downsampled for the map
+  std::vector<float> sweep_;        ///< downsampled for the terrain
   std::vector<int64_t> cell_keys_;
   std::vector<float> cell_sums_;
   std::vector<uint32_t> cell_used_;

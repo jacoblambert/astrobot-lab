@@ -32,6 +32,7 @@ teardown() {
   trap - EXIT INT TERM
   echo "[fixture] stopping the recorder and the mission, then the simulator (stop + rm)"
   docker exec $DEV pkill -INT -f "[r]os2 bag record .*$OUT" >/dev/null 2>&1
+  docker exec $DEV pkill -INT -f "[r]ough_drive.py" >/dev/null 2>&1
   docker exec $DEV pkill -INT -f "[r]os2 launch astrobot_bringup" >/dev/null 2>&1
   sleep 10
   "${COMPOSE[@]}" stop $SIM >/dev/null 2>&1; "${COMPOSE[@]}" rm -f $SIM >/dev/null 2>&1
@@ -42,9 +43,10 @@ trap 'teardown; exit 130' INT TERM
 OMNILRS_ENVIRONMENT_SEED=$SEED OMNILRS_CAMERA_ENABLED=false OMNILRS_RUN_DIR=/$OUT/sim \
   "${COMPOSE[@]}" up -d --no-deps $SIM >/dev/null 2>&1 || { echo "ABORT: sim up failed" >&2; exit 2; }
 for _ in $(seq 1 90); do
-  docker logs $SIM 2>&1 | grep -q "SELECTED_NAV tile" && break
+  # grep -c reads to the end: with -q the early exit breaks the pipe and pipefail hides the match.
+  [ "$(docker logs $SIM 2>&1 | grep -c "SELECTED_NAV tile")" -gt 0 ] && break
   docker ps --format '{{.Names}}' | grep -qx $SIM || { echo "ABORT: sim exited during boot" >&2; exit 2; }
-  docker logs $SIM 2>&1 | grep -qE "SELECTED_NAV FAILED|Traceback" && { echo "ABORT: sim stream failed" >&2; exit 2; }
+  [ "$(docker logs $SIM 2>&1 | grep -cE "SELECTED_NAV FAILED|Traceback")" -gt 0 ] && { echo "ABORT: sim stream failed" >&2; exit 2; }
   sleep 5
 done
 [ -f "$OUT/sim/clearance_tile.npz" ] || { echo "ABORT: no sim scene in $OUT/sim" >&2; exit 2; }
@@ -54,7 +56,18 @@ done
 docker exec -d $DEV bash -c "$SRC && ros2 bag record --storage mcap --storage-preset-profile zstd_fast -o $OUT/bag $TOPICS ${FIXTURE_EXTRA_TOPICS:-} > $OUT/record.log 2>&1"
 sleep 8
 docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup mission.launch.py mission:=$MISSION lidar:=${FIXTURE_LIDAR:-${OMNILRS_NAV_LIDAR:-physx}} ${FIXTURE_LAUNCH_ARGS:-} > $OUT/mission.log 2>&1"
+# FIXTURE_DRIVER: a command run in the dev container once the stack is up (e.g. a scripted drive
+# with start_mission:=false); "@OUT@" is replaced by the run folder.
+if [ -n "${FIXTURE_DRIVER:-}" ]; then
+  sleep "${FIXTURE_DRIVER_DELAY:-45}"
+  docker exec -d $DEV bash -c "$SRC && ${FIXTURE_DRIVER//@OUT@/$OUT} > $OUT/driver.log 2>&1"
+fi
 echo "[fixture] recording $DURATION s of $MISSION on seed $SEED"
-sleep "$DURATION"
+# Ends at the duration, or 20 s after a scripted drive reports that it is done.
+END=$((SECONDS + DURATION))
+while [ $SECONDS -lt $END ]; do
+  grep -q '"event": "done"' "$OUT/driver.log" 2>/dev/null && { sleep 20; break; }
+  sleep 5
+done
 teardown
 du -sh "$OUT/bag" 2>/dev/null

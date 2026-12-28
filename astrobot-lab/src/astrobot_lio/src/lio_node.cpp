@@ -133,6 +133,8 @@ public:
     declare_parameter("background_back_end", true);
     declare_parameter("accel_noise", 0.0);
     declare_parameter("gyro_noise", 0.0);
+    declare_parameter("sweep_downsample", 0.0);
+    declare_parameter("sweep_range", 10.0);
   }
 
   CallbackReturn on_configure(const rclcpp_lifecycle::State &) override
@@ -161,6 +163,8 @@ public:
     if (get_parameter("gyro_noise").as_double() > 0.0) {
       config.odometry.imu_noise.gyro = get_parameter("gyro_noise").as_double();
     }
+    config.odometry.sweep_downsample = get_parameter("sweep_downsample").as_double();
+    config.odometry.sweep_range = get_parameter("sweep_range").as_double();
     map_frame_ = get_parameter("map_frame").as_string();
     odom_frame_ = get_parameter("odom_frame").as_string();
     base_frame_ = get_parameter("base_frame").as_string();
