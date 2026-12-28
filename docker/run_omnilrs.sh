@@ -104,10 +104,18 @@ if [[ -n "${ROCKS_OVERRIDE}" ]]; then
   ARGS+=("++environment.rocks_settings.enable=${ROCKS_OVERRIDE}")
 fi
 
+# OmniLRS v4 (Isaac Sim 6.2) takes one robot from cfg/robot/<name>.yaml; the 0.1 fork lists robots in
+# the environment yaml. OMNILRS_ROBOT is set by docker-compose.sim62.yml.
+ROBOT_SETTINGS="environment.robots_settings.parameters.0"
+if [[ -n "${OMNILRS_ROBOT:-}" ]]; then
+  ARGS+=("robot=${OMNILRS_ROBOT}")
+  ROBOT_SETTINGS="environment.robots_settings.parameters"
+fi
+
 if [[ -n "${CAMERA_DISABLE}" ]]; then
-  # astrobot_0 is robots_settings.parameters[0]; disable camera + depth ROS streams.
-  ARGS+=("++environment.robots_settings.parameters.0.sensor_settings.camera_frame_skip_count=1000000")
-  ARGS+=("++environment.robots_settings.parameters.0.sensor_settings.depth_frame_skip_count=1000000")
+  # Disable the camera and depth ROS streams of the rover.
+  ARGS+=("++${ROBOT_SETTINGS}.sensor_settings.camera_frame_skip_count=1000000")
+  ARGS+=("++${ROBOT_SETTINGS}.sensor_settings.depth_frame_skip_count=1000000")
 fi
 
 if [[ -n "${ENVIRONMENT_SEED}" ]]; then

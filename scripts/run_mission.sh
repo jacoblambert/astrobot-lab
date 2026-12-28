@@ -35,7 +35,8 @@ case "$MISSION" in
   *) echo "mission must be explore_radius, sample_return or teleop_click" >&2; exit 2 ;;
 esac
 
-COMPOSE=(docker compose -f docker-compose.yml)
+# ASTROBOT_COMPOSE_OVERRIDE=docker-compose.sim62.yml runs the simulator on Isaac Sim 6.2 (OmniLRS-v4).
+COMPOSE=(docker compose -f docker-compose.yml ${ASTROBOT_COMPOSE_OVERRIDE:+-f "$ASTROBOT_COMPOSE_OVERRIDE"})
 SIM=astrobot-sim
 DEV=astrobot-dev
 WS=/workspace/astrobot-lab
@@ -91,6 +92,8 @@ if [ "$EVAL" = 1 ]; then
   sleep 15
 fi
 echo "[mission $MISSION seed$SEED] launch"
+# The LiDAR the simulator was started with decides which driver the stack runs.
+LAUNCH_ARGS="$LAUNCH_ARGS lidar:=${OMNILRS_NAV_LIDAR:-physx}"
 docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup mission.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
 
 if [ "$CONSOLE" = 1 ]; then
