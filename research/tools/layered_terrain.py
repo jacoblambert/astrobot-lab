@@ -41,6 +41,11 @@ class TerrainMapper:
         if result != 1:
             raise ValueError('invalid/nonmonotonic scan' if result == 0 else self.lib.terrain_error().decode())
 
+    def shift_origin(self, x, y):
+        self.lib.terrain_shift_origin.argtypes = [C.c_void_p, C.c_double, C.c_double]
+        if self.lib.terrain_shift_origin(self.handle, x, y) < 0:
+            raise ValueError(self.lib.terrain_error().decode())
+
     def project(self, stamp):
         if self.handle is None:
             raise RuntimeError('closed terrain mapper')

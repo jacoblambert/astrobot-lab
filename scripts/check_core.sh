@@ -24,7 +24,7 @@ REPO=$PWD
 # package:minimum number of unit tests. Lint tests are counted apart.
 CLEAN=(astrobot_interfaces:4 astrobot_control:8 astrobot_terrain:16 astrobot_sim_lite:26
   astrobot_testing:6 astrobot_lio:53
-  astrobot_supervisor:15 astrobot_lidar_driver:4 astrobot_groundmap:22)
+  astrobot_supervisor:15 astrobot_lidar_driver:4 astrobot_groundmap:23)
 LINTED=(astrobot_interfaces astrobot_sim_lite astrobot_testing astrobot_lio
   astrobot_supervisor astrobot_lidar_driver astrobot_groundmap)
 

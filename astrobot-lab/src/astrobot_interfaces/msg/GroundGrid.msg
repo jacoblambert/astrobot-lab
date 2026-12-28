@@ -24,7 +24,8 @@ uint32 width
 uint32 height
 # Ground height, m, in the frame of the grid. NaN: unknown.
 float32[<=65536] ground
-# Highest return above the ground, m (what stands on it). 0 where the cell itself was not seen.
+# What stands above the ground in the cell, m: the mean of its returns plus twice their spread,
+# capped by its highest return. 0 where the cell itself was not seen.
 float32[<=65536] relief
 # Slope of the ground around the cell: dz/dx and dz/dy.
 float32[<=65536] slope_x
