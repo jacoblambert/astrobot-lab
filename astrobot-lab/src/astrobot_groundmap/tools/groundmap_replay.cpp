@@ -145,6 +145,8 @@ int main(int argc, char ** argv)
   lio_config.odometry.max_speed = 0.25;
   lio_config.odometry.imu_noise.accel = 0.1;   // config/lio.yaml
   override_from("LIO_ACCEL_NOISE", &lio_config.odometry.imu_noise.accel);
+  override_from("LIO_SWEEP_DOWNSAMPLE", &lio_config.odometry.sweep_downsample);
+  override_from("LIO_SWEEP_RANGE", &lio_config.odometry.sweep_range);
 
   // First pass: the ground truth.
   Track truth;
@@ -330,7 +332,12 @@ int main(int argc, char ** argv)
   }
   // The ground estimate over the whole map: what the rock scores are made from.
   std::vector<astrobot_groundmap::Ground> ground(cells.size());
-  astrobot_groundmap::GroundEstimator ground_estimator{astrobot_groundmap::GroundConfig()};
+  astrobot_groundmap::GroundConfig ground_config;
+  override_from("GM_GROUND_RADIUS", &ground_config.radius);
+  override_from("GM_GROUND_FINE_RADIUS", &ground_config.fine_radius);
+  override_from("GM_GROUND_ABOVE", &ground_config.above);
+  ground_config.relief_from_plane = std::getenv("GM_RELIEF_FROM_CELL") == nullptr;
+  astrobot_groundmap::GroundEstimator ground_estimator{ground_config};
   ground_estimator.estimate(cells.data(), width, height, resolution, ground.data());
   std::vector<float> layer(cells.size());
   for (int k = 0; k < 7; ++k) {

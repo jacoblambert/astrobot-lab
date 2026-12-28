@@ -38,6 +38,9 @@ struct GroundConfig
   double thin{0.02};           ///< m; a thicker cell (an edge, a rock's side) counts less
   double weight_cap{1.0};      ///< a cell seen this much counts as one cell, less seen as less
   double min_support{12.0};    ///< cells of ground needed around a cell to give it a ground
+  /// Relief is measured from the local plane, not from the cell's own ground: a low flat rock
+  /// is a thin cell near the plane, and from its own height it would stand on itself.
+  bool relief_from_plane{true};
 };
 
 /// The ground at one cell of a composed map. `ground` is NaN where there is too little around.

@@ -178,6 +178,7 @@ void GroundEstimator::estimate(
     if (std::isnan(out[i].ground) || std::isnan(cells[i].height)) {
       continue;
     }
+    const float plane = out[i].ground;
     // A thin cell on the plane is ground itself: its own height is better than the plane's.
     if (cells[i].spread <= config_.thin &&
       std::abs(cells[i].height - out[i].ground) <= config_.above)
@@ -188,7 +189,7 @@ void GroundEstimator::estimate(
     // noise that one rises with every sweep added. The mean of its returns plus twice their
     // spread stays put, and is capped by the highest return.
     const float top = std::min(cells[i].high, cells[i].height + 2.0f * cells[i].spread);
-    out[i].relief = std::max(0.0f, top - out[i].ground);
+    out[i].relief = std::max(0.0f, top - (config_.relief_from_plane ? plane : out[i].ground));
   }
 }
 
