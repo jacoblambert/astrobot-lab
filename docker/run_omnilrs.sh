@@ -105,7 +105,7 @@ if [[ -n "${ROCKS_OVERRIDE}" ]]; then
 fi
 
 # OmniLRS v4 (Isaac Sim 6.2) takes one robot from cfg/robot/<name>.yaml; the 0.1 fork lists robots in
-# the environment yaml. OMNILRS_ROBOT is set by docker-compose.sim62.yml.
+# the environment yaml. OMNILRS_ROBOT is set by docker-compose.yml.
 ROBOT_SETTINGS="environment.robots_settings.parameters.0"
 if [[ -n "${OMNILRS_ROBOT:-}" ]]; then
   ARGS+=("robot=${OMNILRS_ROBOT}")

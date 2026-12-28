@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.." || exit 2
 SEED="${1:?usage: $0 <seed> <seconds> [mission]}"
 DURATION="${2:?usage: $0 <seed> <seconds> [mission]}"
 MISSION="${3:-explore_radius}"
-# ASTROBOT_COMPOSE_OVERRIDE=docker-compose.sim62.yml runs the simulator on Isaac Sim 6.2 (OmniLRS-v4).
+# ASTROBOT_COMPOSE_OVERRIDE=<file> adds a compose override file.
 COMPOSE=(docker compose -f docker-compose.yml ${ASTROBOT_COMPOSE_OVERRIDE:+-f "$ASTROBOT_COMPOSE_OVERRIDE"})
 SIM=astrobot-sim
 DEV=astrobot-dev

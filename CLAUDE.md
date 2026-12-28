@@ -1,6 +1,6 @@
 # CLAUDE.md — Astrobot
 
-Single-rover lunar autonomy in simulation: OmniLRS / Isaac Sim (lunar yard) + ROS 2 Jazzy on a
+Single-rover lunar autonomy in simulation: OmniLRS v4 / Isaac Sim 6.2 (lunar yard) + ROS 2 Jazzy on a
 Space ROS base image. GLIM SLAM (RTK-anchored) → astrobot_terrain → Nav2 (MPPI / Smac 2D) →
 mission manager (pluginlib strategies), plus a web Ops console. Release 0.1 = sim/demo; 0.2 =
 Space ROS compliance of the core packages. README.md, docs/architecture.md, docs/extending.md,
@@ -26,8 +26,10 @@ docs/running.md describe the system; research/docs/decision-2026-10.md is the hi
   astrobot_exploration (C++), astrobot_control (C++), astrobot_bringup (launch, Nav2 and GLIM
   config), astrobot_sim / astrobot_eval / astrobot_ui_backend (Python, sim and tooling only), glim
   and glim_ros2 (fork submodules, no astrobot dependency).
-- `OmniLRS` (fork submodule): the nav stream is `src/environments_wrappers/ros2/selected_nav_*.py`,
-  its LiDAR profile `cfg/sensors/selected_lidar_optical.json`; it writes into `OMNILRS_RUN_DIR`.
+- `OmniLRS` (fork submodule, branch `astrobot/v4-isaac62` = upstream v4.0.0 plus our port): the nav
+  stream is `src/environments_wrappers/ros2/selected_nav_*.py` (PhysX LiDAR) and `rtx_nav_lidar.py`
+  (RTX), profiles in `cfg/sensors/`; worlds `cfg/environment/lunaryard_40m*.yaml`; it writes into
+  `OMNILRS_RUN_DIR`. The 0.1 release ran on Isaac Sim 5.1 (branch `astrobot/phase4-resource-layer`).
 - `scripts/run_mission.sh <seed> <mission> [--eval] [--console] [--camera]`, `scripts/check.sh`.
 - `docker-compose.yml` (astrobot-sim, astrobot-dev), `docker/` (images, entrypoints).
 - `ui/astrobot-console` — web console (Vite/React).

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-IMAGE_TAG="isaac-sim-omnilrs:latest"
+# Simulator image: Isaac Sim 6.2 for OmniLRS v4 (the OmniLRS code itself is mounted, not built in).
+IMAGE_TAG="isaac-sim-omnilrs:6.2"
 
 docker build \
-  -f OmniLRS/omnilrs.docker/Dockerfile \
+  -f docker/sim62.Dockerfile \
   -t "${IMAGE_TAG}" \
-  OmniLRS/omnilrs.docker
+  docker
 
 echo "✅  Built ${IMAGE_TAG}"

@@ -1,5 +1,5 @@
 # Simulator image for OmniLRS v4 (Isaac Sim 6.2, Python 3.12, bundled ROS 2 Jazzy libraries).
-# Build: docker build -f docker/sim62.Dockerfile -t isaac-sim-omnilrs:6.2 docker
+# Build: docker/build_omnilrs_base.sh
 # Upstream OmniLRS v4 installs with pixi and keeps Docker for CI only; this image keeps the Astrobot
 # container workflow (docker-compose astrobot-sim, docker/run_omnilrs.sh) on the NVIDIA base image.
 FROM nvcr.io/nvidia/isaac-sim:6.2.0

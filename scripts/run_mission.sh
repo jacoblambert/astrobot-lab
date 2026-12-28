@@ -35,7 +35,7 @@ case "$MISSION" in
   *) echo "mission must be explore_radius, sample_return or teleop_click" >&2; exit 2 ;;
 esac
 
-# ASTROBOT_COMPOSE_OVERRIDE=docker-compose.sim62.yml runs the simulator on Isaac Sim 6.2 (OmniLRS-v4).
+# ASTROBOT_COMPOSE_OVERRIDE=<file> adds a compose override file.
 COMPOSE=(docker compose -f docker-compose.yml ${ASTROBOT_COMPOSE_OVERRIDE:+-f "$ASTROBOT_COMPOSE_OVERRIDE"})
 SIM=astrobot-sim
 DEV=astrobot-dev

@@ -1,12 +1,13 @@
-# Astrobot simulation stack: the Isaac Sim / OmniLRS lunar yard (astrobot-sim) and the ROS 2
+# Astrobot simulation stack: the Isaac Sim 6.2 / OmniLRS v4 lunar yard (astrobot-sim) and the ROS 2
 # workspace container (astrobot-dev). scripts/run_mission.sh drives both; by hand:
 #   docker compose up -d astrobot-dev                      # builds the workspace on first start
 #   OMNILRS_ENVIRONMENT_SEED=42 docker compose up -d --no-deps astrobot-sim
 #   docker compose exec astrobot-dev bash -lc "ros2 launch astrobot_bringup mission.launch.py mission:=explore_radius"
 # Tear the sim down with `docker compose stop astrobot-sim && docker compose rm -f astrobot-sim`.
+# Simulator image: docker/build_omnilrs_base.sh (docker/sim62.Dockerfile).
 services:
   astrobot-sim:
-    image: isaac-sim-omnilrs:latest
+    image: isaac-sim-omnilrs:6.2
     container_name: astrobot-sim
     runtime: nvidia
     networks: [ros2]
@@ -16,6 +17,9 @@ services:
     restart: "no"
     environment:
       - ACCEPT_EULA=Y
+      # The service runs as root (its cache volumes and run folders are root-owned); Kit refuses that otherwise.
+      - OMNI_KIT_ALLOW_ROOT=1
+      - OMNI_KIT_ACCEPT_EULA=YES
       - PRIVACY_CONSENT=Y
       - DISPLAY=${DISPLAY:-}
       - QT_X11_NO_MITSHM=1
@@ -25,8 +29,11 @@ services:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
       - ASTROBOT_ROBOT_NAMESPACE=astrobot_0
-      # World (OmniLRS/cfg/environment/lunaryard_40m.yaml): seed and rocks.
-      - OMNILRS_ENVIRONMENT=lunaryard_40m
+      # World (OmniLRS/cfg/environment/<name>.yaml): lunaryard_40m (the 0.1 world) or
+      # lunaryard_40m_rough (small rocks restored); seed and rocks.
+      - OMNILRS_ENVIRONMENT=${OMNILRS_ENVIRONMENT:-lunaryard_40m}
+      # OmniLRS v4 takes the robot from cfg/robot/<name>.yaml (docker/run_omnilrs.sh passes robot=<name>).
+      - OMNILRS_ROBOT=astrobot
       - OMNILRS_ENVIRONMENT_SEED=${OMNILRS_ENVIRONMENT_SEED:-42}
       - OMNILRS_ROCKS_ENABLED=true
       - OMNILRS_HEADLESS=${OMNILRS_HEADLESS:-true}
@@ -38,6 +45,20 @@ services:
       - ASTROBOT_SELECTED_LIDAR_PROFILE=selected_optical_v2
       - OMNILRS_PHYSICS_IMU=true
       - OMNILRS_TERRAIN_NATIVE_PUBLISH=true
+      # Navigation LiDAR: physx (explicit rays, published by the simulator) or rtx (raw scans for the
+      # rtx_lidar_driver node). Noise level of the RTX profile: ideal | nominal | harsh.
+      - OMNILRS_NAV_LIDAR=${OMNILRS_NAV_LIDAR:-physx}
+      - OMNILRS_RTX_LIDAR_NOISE=${OMNILRS_RTX_LIDAR_NOISE:-}
+      # With physx: also run the RTX LiDAR, its driver publishing under lidar_rtx/ (recordings).
+      - OMNILRS_RTX_LIDAR_SHADOW=${OMNILRS_RTX_LIDAR_SHADOW:-false}
+      # Research probe: an RTX LiDAR beside the nav LiDAR, frames written to the run folder (off by default).
+      - OMNILRS_RTX_PROBE=${OMNILRS_RTX_PROBE:-false}
+      - OMNILRS_RTX_PROBE_STATIC=${OMNILRS_RTX_PROBE_STATIC:-}
+      - OMNILRS_RTX_PROBE_PROFILE=${OMNILRS_RTX_PROBE_PROFILE:-}
+      - OMNILRS_RTX_PROBE_NOISE=${OMNILRS_RTX_PROBE_NOISE:-}
+      # Capture only: headless render cameras for videos (demo_camera.py); empty = off.
+      - OMNILRS_DEMO_CAMS=${OMNILRS_DEMO_CAMS:-}
+      - OMNILRS_DEMO_CAMS_DIR=${OMNILRS_DEMO_CAMS_DIR:-}
       # Ground truth for evaluation only; MUST NOT publish TF (SLAM owns map->odom).
       - OMNILRS_GT_TF_ENABLED=false
       - OMNILRS_GT_MAP_ENABLED=true
@@ -55,18 +76,19 @@ services:
       - OMNILRS_RUN_DIR=${OMNILRS_RUN_DIR:-}
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
-      - ./OmniLRS:/workspace/omnilrs:rw
+      # ASTROBOT_OMNILRS_DIR: another OmniLRS checkout for the simulator (default: the submodule).
+      - ${ASTROBOT_OMNILRS_DIR:-./OmniLRS}:/workspace/omnilrs:rw
       - ./docker:/workspace/astrobot-lab/docker:ro
       - ./config:/config:ro
       - ./runs:/runs:rw
-      - isaac-kit-cache:/isaac-sim/kit/cache:rw
-      - isaac-ov-cache:/root/.cache/ov:rw
-      - isaac-pip-cache:/root/.cache/pip:rw
-      - isaac-gl-cache:/root/.cache/nvidia/GLCache:rw
-      - isaac-compute-cache:/root/.nv/ComputeCache:rw
-      - isaac-logs:/root/.nvidia-omniverse/logs:rw
-      - isaac-data:/root/.local/share/ov/data:rw
-      - isaac-documents:/root/Documents:rw
+      - isaac62-kit-cache:/isaac-sim/kit/cache:rw
+      - isaac62-ov-cache:/root/.cache/ov:rw
+      - isaac62-pip-cache:/root/.cache/pip:rw
+      - isaac62-gl-cache:/root/.cache/nvidia/GLCache:rw
+      - isaac62-compute-cache:/root/.nv/ComputeCache:rw
+      - isaac62-logs:/root/.nvidia-omniverse/logs:rw
+      - isaac62-data:/root/.local/share/ov/data:rw
+      - isaac62-documents:/root/Documents:rw
     command: ["bash", "-lc", "/workspace/astrobot-lab/docker/run_omnilrs.sh"]
 
   astrobot-dev:
@@ -108,11 +130,11 @@ networks:
     driver: bridge
 
 volumes:
-  isaac-kit-cache:
-  isaac-ov-cache:
-  isaac-pip-cache:
-  isaac-gl-cache:
-  isaac-compute-cache:
-  isaac-logs:
-  isaac-data:
-  isaac-documents:
+  isaac62-kit-cache:
+  isaac62-ov-cache:
+  isaac62-pip-cache:
+  isaac62-gl-cache:
+  isaac62-compute-cache:
+  isaac62-logs:
+  isaac62-data:
+  isaac62-documents:
