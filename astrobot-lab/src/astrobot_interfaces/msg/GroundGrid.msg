@@ -4,6 +4,23 @@
 uint32 MAX_CELLS=65536
 uint8 LOCAL=0
 uint8 TILE=1
+# cost: 0 free .. 99 costly, then:
+uint8 COST_LETHAL=100
+uint8 COST_UNKNOWN=255
+# reason: why the cell costs what it costs.
+uint8 REASON_UNKNOWN=0
+# Ground: free, or costly by its slope and roughness.
+uint8 REASON_GROUND=1
+# Something low stands in it: costly, can be driven over.
+uint8 REASON_LOW=2
+# Lethal: what stands in it is higher than the body clears.
+uint8 REASON_STEP=3
+# Lethal: the ground is steeper than the rover takes.
+uint8 REASON_SLOPE=4
+# Lethal: the ground falls by more than a step to a cell near it.
+uint8 REASON_DROP=5
+# Lethal: unknown beside a step or a drop (its unseen side).
+uint8 REASON_FLANK=6
 
 # stamp: the sweep the grid is current to. frame_id: the odometry frame (LOCAL) or the map
 # frame (TILE).
@@ -35,3 +52,7 @@ float32[<=65536] slope_y
 float32[<=65536] roughness
 # Thickness of the cell's own returns about the surface, m.
 float32[<=65536] spread
+# Cost of driving over the cell and its reason (constants above). A function of the layers
+# above alone: nothing of what a cell cost before is kept, and nothing is inflated.
+uint8[<=65536] cost
+uint8[<=65536] reason

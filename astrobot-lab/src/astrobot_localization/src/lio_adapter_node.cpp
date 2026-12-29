@@ -104,6 +104,9 @@ public:
     imu_from_lidar_ = to_msg(base_from_imu_.inverse() * base_from_lidar);
     map_frame_ = declare_parameter<std::string>("map_frame", "map");
     max_gap_ = declare_parameter("max_gap", 0.2);
+    // false when the 0.1 terrain does not run (terrain:=groundmap): nothing has to be reset
+    // before the poses can flow.
+    reset_terrain_ = declare_parameter("reset_terrain", true);
 
     pose_pub_ = create_publisher<geometry_msgs::msg::PoseStamped>("slam/pose_corrected", 10);
     revision_pub_ = create_publisher<astrobot_interfaces::msg::SlamRevision>(
@@ -138,6 +141,12 @@ private:
           stamp - stamp_);
       }
       stream_ = Stream::NONE;
+      if (!reset_terrain_) {
+        ++terrain_epoch_;
+        opened_ = true;
+        stream_ = Stream::RESETTING;
+        return;
+      }
       if (!reset_client_->service_is_ready()) {return;}
       auto request = std::make_shared<astrobot_interfaces::srv::ResetMap::Request>();
       request->epoch = ++terrain_epoch_;
@@ -198,6 +207,7 @@ private:
   geometry_msgs::msg::Pose imu_from_lidar_;
   std::string map_frame_;
   double max_gap_{0.2};
+  bool reset_terrain_{true};
   Pose map_from_odom_{Pose::Identity()};
   Stream stream_{Stream::NONE};
   bool opened_{false};

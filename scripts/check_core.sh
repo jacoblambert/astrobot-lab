@@ -22,11 +22,11 @@ if [ ! -d /opt/ros/spaceros ] || [ -d /opt/ros/jazzy ]; then
 fi
 REPO=$PWD
 # package:minimum number of unit tests. Lint tests are counted apart.
-CLEAN=(astrobot_interfaces:4 astrobot_control:8 astrobot_terrain:16 astrobot_sim_lite:26
+CLEAN=(astrobot_interfaces:4 astrobot_control:20 astrobot_terrain:16 astrobot_sim_lite:26
   astrobot_testing:6 astrobot_lio:53
-  astrobot_supervisor:15 astrobot_lidar_driver:4 astrobot_groundmap:24)
+  astrobot_supervisor:15 astrobot_lidar_driver:4 astrobot_groundmap:30 astrobot_planning:9)
 LINTED=(astrobot_interfaces astrobot_sim_lite astrobot_testing astrobot_lio
-  astrobot_supervisor astrobot_lidar_driver astrobot_groundmap)
+  astrobot_supervisor astrobot_lidar_driver astrobot_groundmap astrobot_planning)
 
 status=0
 if dpkg-query -W -f '${Package}\n' | grep -E '^ros-' |

@@ -26,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include "astrobot_groundmap/cost.hpp"
 #include "astrobot_interfaces/msg/ground_grid.hpp"
 #include "astrobot_interfaces/msg/ground_map_status.hpp"
 #include "astrobot_interfaces/msg/keyframe_correction.hpp"
@@ -94,6 +95,16 @@ public:
     ground.radius = declare_parameter("ground_radius", ground.radius);
     ground.fine_radius = declare_parameter("ground_fine_radius", ground.fine_radius);
     ground.above = declare_parameter("ground_above", ground.above);
+    CostConfig cost;
+    cost.step_free = declare_parameter("cost_step_free", cost.step_free);
+    cost.step_lethal = declare_parameter("cost_step_lethal", cost.step_lethal);
+    cost.slope_free = declare_parameter("cost_slope_free", cost.slope_free);
+    cost.slope_lethal = declare_parameter("cost_slope_lethal", cost.slope_lethal);
+    cost.roughness_free = declare_parameter("cost_roughness_free", cost.roughness_free);
+    cost.roughness_full = declare_parameter("cost_roughness_full", cost.roughness_full);
+    cost.drop_lethal = declare_parameter("cost_drop_lethal", cost.drop_lethal);
+    cost.drop_reach = declare_parameter("cost_drop_reach", cost.drop_reach);
+    cost.flank = declare_parameter("cost_flank", cost.flank);
 
     // The window around the rover (odometry frame) and the tiles of the map (map frame).
     const double local_size = declare_parameter("local_size", 20.0);
@@ -107,6 +118,9 @@ public:
     local_cells_ = static_cast<int>(std::lround(local_size / resolution_));
     // What the ground estimate needs to see around a tile.
     margin_ = static_cast<int>(std::ceil(ground.radius / resolution_)) + 2;
+    if (std::max(cost.drop_reach, cost.flank) > margin_ * resolution_) {
+      throw std::invalid_argument("cost_drop_reach and cost_flank must fit in the ground radius");
+    }
     const size_t max_cells = GroundGrid::MAX_CELLS;
     if (local_cells_ < 1 || static_cast<size_t>(local_cells_) * local_cells_ > max_cells ||
       tile_cells_ < 1 || static_cast<size_t>(tile_cells_) * tile_cells_ > max_cells ||
@@ -116,9 +130,14 @@ public:
     }
     map_ = std::make_unique<GroundMap>(config);
     estimator_ = std::make_unique<GroundEstimator>(ground);
+    cost_estimator_ = std::make_unique<CostEstimator>(cost);
     const size_t side = static_cast<size_t>(std::max(local_cells_, tile_cells_ + 2 * margin_));
     cells_.resize(side * side);
     ground_.resize(side * side);
+    cost_.resize(side * side);
+    reason_.resize(side * side);
+    grid_.cost.reserve(max_cells);
+    grid_.reason.reserve(max_cells);
     for (auto * layer : {&grid_.ground, &grid_.relief, &grid_.slope_x, &grid_.slope_y,
         &grid_.roughness, &grid_.spread})
     {
@@ -239,6 +258,12 @@ private:
     {
       layer->resize(count);
     }
+    grid_.cost.resize(count);
+    grid_.reason.resize(count);
+    // Costed on the whole working buffer: a drop or a flank reaches across the edge of a tile.
+    cost_estimator_->estimate(
+      ground_.data(), side, static_cast<int>(height + 2 * offset), resolution_, cost_.data(),
+      reason_.data());
     bool any = false;
     for (int row = 0; row < height; ++row) {
       for (int column = 0; column < width; ++column) {
@@ -251,6 +276,8 @@ private:
         grid_.slope_y[to] = g.slope_y;
         grid_.roughness[to] = g.roughness;
         grid_.spread[to] = cells_[from].spread;
+        grid_.cost[to] = cost_[from];
+        grid_.reason[to] = reason_[from];
         any = any || !std::isnan(g.ground);
       }
     }
@@ -349,6 +376,8 @@ private:
   std::unique_ptr<GroundEstimator> estimator_;
   std::vector<Composed> cells_;
   std::vector<Ground> ground_;
+  std::unique_ptr<CostEstimator> cost_estimator_;
+  std::vector<uint8_t> cost_, reason_;
   GroundGrid grid_;
   std::string map_frame_{"map"};
   double resolution_{0.1};

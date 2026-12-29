@@ -28,7 +28,8 @@ BODY = 0.45           # half width of the body plus a margin (m)
 
 
 class Scene:
-    def __init__(self, sim_dir, high):
+    def __init__(self, sim_dir, high, avoid=None):
+        """Rocks above `high` are never touched; those above `avoid` only when they are the target."""
         tile = np.load(f'{sim_dir}/clearance_tile.npz')
         xy, z = tile['xy'], tile['z']
         self.origin = xy.min(axis=0) - CELL / 2
@@ -37,6 +38,8 @@ class Scene:
         ground = np.full(self.shape, np.nan)
         ground[index[:, 1], index[:, 0]] = z
         self.rocks = []
+        self.boxes = {}
+        self.count = np.zeros(self.shape, dtype=np.int32)
         blocked = np.zeros(self.shape, dtype=bool)
         edge = int(2.5 / CELL)
         blocked[:edge] = blocked[-edge:] = blocked[:, :edge] = blocked[:, -edge:] = True
@@ -48,12 +51,24 @@ class Scene:
                 continue
             proud = float(hi[2] - ground[c[1], c[0]])
             self.rocks.append((centre, proud, float((hi[:2] - lo[:2]).max())))
+            a = np.floor((lo[:2] - BODY - self.origin) / CELL).astype(int)
+            b = np.ceil((hi[:2] + BODY - self.origin) / CELL).astype(int)
+            a = np.maximum(a, 0)
             if proud > high:
-                a = np.floor((lo[:2] - BODY - self.origin) / CELL).astype(int)
-                b = np.ceil((hi[:2] + BODY - self.origin) / CELL).astype(int)
-                a = np.maximum(a, 0)
                 blocked[a[1]:b[1], a[0]:b[0]] = True
-        self.blocked = blocked
+            elif avoid is not None and proud > avoid:
+                self.boxes[len(self.rocks) - 1] = (slice(a[1], b[1]), slice(a[0], b[0]))
+                self.count[a[1]:b[1], a[0]:b[0]] += 1
+        self.hard = blocked
+        self.target(None)
+
+    def target(self, rock):
+        """Block every rock to avoid except this one (None: all of them)."""
+        count = self.count
+        if rock in self.boxes:
+            count = count.copy()
+            count[self.boxes[rock]] -= 1
+        self.blocked = self.hard | (count > 0)
 
     def cell(self, p):
         c = np.floor((np.asarray(p) - self.origin) / CELL).astype(int)
@@ -135,6 +150,7 @@ def plan(scene, start, low, high, count, reach, band=0.0, centre_every=0):
             centre, proud, width = scene.rocks[i]
             if distance < 1.5:
                 continue
+            scene.target(i)
             d = (centre - position) / distance
             n = np.array([-d[1], d[0]])
             # The body's line when a wheel, or the middle of the body, is on the rock.
@@ -142,11 +158,16 @@ def plan(scene, start, low, high, count, reach, band=0.0, centre_every=0):
             before, after = line - 1.2 * d, line + 1.0 * d
             if not (scene.free(before) and scene.clear_line(before, after)):
                 continue
+            scene.target(None)
+            if not scene.free(after):       # the next leg starts here
+                continue
+            scene.target(i)
             approach = scene.path(position, before)
             if approach is None:
                 continue
             chosen = (i, approach + [after], proud)
             break
+        scene.target(None)
         if chosen is None:
             current += 1
             quota = [max(q, len(legs)) for q in quota]
@@ -157,6 +178,7 @@ def plan(scene, start, low, high, count, reach, band=0.0, centre_every=0):
                          line='centre' if centred else 'wheel'))
         position = waypoints[-1]
         side = -side
+    scene.target(None)
     home = scene.path(position, start)
     return legs, (home or [np.array(start)])
 
@@ -171,7 +193,7 @@ class Driver(Node):
         self.log = open(args.log, 'w', buffering=1) if args.log else None
         self.queue, self.leg, self.progress = None, None, None
         self.backing_until = 0.0
-        self.stuck_run = 0
+        self.stuck_run, self.stuck_at = 0, None
         self.create_timer(0.05, self.step)
 
     def on_pose(self, msg):
@@ -190,7 +212,7 @@ class Driver(Node):
             return
         xy, yaw, now = self.pose
         if self.queue is None:
-            scene = Scene(self.args.sim_dir, self.args.high)
+            scene = Scene(self.args.sim_dir, self.args.high, self.args.low)
             legs, home = plan(scene, xy, self.args.low, self.args.high, self.args.targets, self.args.reach,
                               self.args.band, self.args.centre_every)
             self.queue = []
@@ -220,16 +242,19 @@ class Driver(Node):
         if distance < 0.20:
             self.queue.pop(0)
             if last:
-                self.stuck_run = 0
+                self.stuck_run, self.stuck_at = 0, None
                 self.note(event='crossed', t=now, rock=leg['rock'], proud=leg['proud'], xy=leg['xy'],
                           line=leg['line'])
             self.progress = (now, xy.copy())
             return
+        if self.stuck_at is not None and np.linalg.norm(xy - self.stuck_at) > 1.5:
+            self.stuck_run, self.stuck_at = 0, None      # freed: it drove away from where it stuck
         if np.linalg.norm(xy - self.progress[1]) > 0.3:
             self.progress = (now, xy.copy())
         elif now - self.progress[0] > 25.0:
             # No progress: back off, drop the waypoints of this rock.
             self.stuck_run += 1
+            self.stuck_at = xy.copy() if self.stuck_at is None else self.stuck_at
             self.note(event='stuck', t=now, xy=xy.tolist(), target=target.tolist(),
                       rock=leg['rock'] if leg else None, proud=leg['proud'] if leg else None,
                       line=leg['line'] if leg else None, on_the_rock=bool(last),
@@ -266,7 +291,7 @@ def main():
     parser.add_argument('--plan-only', nargs=2, type=float, metavar=('X', 'Y'))
     args = parser.parse_args()
     if args.plan_only:
-        scene = Scene(args.sim_dir, args.high)
+        scene = Scene(args.sim_dir, args.high, args.low)
         legs, home = plan(scene, np.array(args.plan_only), args.low, args.high, args.targets, args.reach,
                           args.band, args.centre_every)
         length, p = 0.0, np.array(args.plan_only)

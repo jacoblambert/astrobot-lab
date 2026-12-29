@@ -65,9 +65,20 @@ def generate_launch_description():
 
     glim = IfCondition(PythonExpression(["'", LaunchConfiguration('slam'), "' == 'glim'"]))
     lio = IfCondition(PythonExpression(["'", LaunchConfiguration('slam'), "' == 'lio'"]))
+    # terrain:=groundmap needs the ground map too, whatever groundmap:= says.
     groundmap = IfCondition(PythonExpression([
-        "'", LaunchConfiguration('slam'), "' == 'lio' and '", LaunchConfiguration('groundmap'),
-        "' == 'true'"]))
+        "'", LaunchConfiguration('slam'), "' == 'lio' and ('", LaunchConfiguration('groundmap'),
+        "' == 'true' or '", LaunchConfiguration('terrain'), "' == 'groundmap')"]))
+    terrain_groundmap = IfCondition(PythonExpression([
+        "'", LaunchConfiguration('slam'), "' == 'lio' and '", LaunchConfiguration('terrain'),
+        "' == 'groundmap'"]))
+    terrain_01 = IfCondition(PythonExpression([
+        "not ('", LaunchConfiguration('slam'), "' == 'lio' and '", LaunchConfiguration('terrain'),
+        "' == 'groundmap')"]))
+    # nav:=core: the planner and path tracker of the core instead of Nav2 (needs slam:=lio and
+    # terrain:=groundmap); a tooling bridge serves Nav2's action names to the 0.1 missions.
+    nav_core = IfCondition(PythonExpression(["'", LaunchConfiguration('nav'), "' == 'core'"]))
+    nav_nav2 = IfCondition(PythonExpression(["'", LaunchConfiguration('nav'), "' != 'core'"]))
     rtx = IfCondition(PythonExpression(["'", LaunchConfiguration('lidar'), "' == 'rtx'"]))
     shadow = IfCondition(
         PythonExpression(["'", LaunchConfiguration('lidar'), "' == 'physx_rtx_shadow'"]))
@@ -102,13 +113,21 @@ def generate_launch_description():
         Node(
             package='astrobot_localization', executable='lio_adapter', name='lio_adapter',
             output='screen', condition=lio,
-            parameters=[LaunchConfiguration('lio_config'), sim_time]),
+            parameters=[LaunchConfiguration('lio_config'), sim_time, {
+                'reset_terrain': PythonExpression([
+                    "'", LaunchConfiguration('terrain'), "' != 'groundmap'"])}]),
         # groundmap:=true (with slam:=lio). The 0.2 ground map beside the 0.1 terrain: it reads
         # the estimator's registered sweeps and keyframe corrections and publishes groundmap/*.
-        # Nothing navigates on it yet.
+        # terrain:=groundmap: Nav2 and the exploration read its cost through a temporary adapter
+        # (terrain/local_costmap, terrain/global_costmap, terrain/exploration_map) and the 0.1
+        # terrain node does not start.
         Node(
             package='astrobot_groundmap', executable='groundmap', output='screen',
             condition=groundmap, parameters=[sim_time]),
+        Node(
+            package='astrobot_sim', executable='groundmap_nav2_adapter', output='screen',
+            condition=terrain_groundmap,
+            parameters=[{**sim_time, 'mosaic_half_extent_m': as_float('mosaic_half_extent_m')}]),
         Node(
             package='astrobot_localization', executable='map_to_odom_tf',
             name='slam_map_to_odom_tf', output='screen',
@@ -119,35 +138,47 @@ def generate_launch_description():
                 'base_yaw_offset': 3.141592653589793, 'publish_rate_hz': 30.0}]),
         Node(
             package='astrobot_terrain', executable='terrain', name='terrain', output='screen',
+            condition=terrain_01,
             parameters=[
                 LaunchConfiguration('robot_config'),
                 {**sim_time, 'mosaic_half_extent_m': as_float('mosaic_half_extent_m')}]),
         Node(
             package='astrobot_control', executable='command_mux', name='command_mux',
-            output='screen', parameters=[mux_params, {**sim_time, 'require_localization': True}]),
+            output='screen',
+            parameters=[LaunchConfiguration('robot_config'), mux_params, sim_time]),
         Node(
-            package='nav2_planner', executable='planner_server', name='planner_server',
-            output='screen', parameters=[nav2_params]),
-        # Controller -> velocity smoother -> command mux; recoveries go through the same chain.
+            package='astrobot_planning', executable='planner', output='screen',
+            condition=nav_core, parameters=[sim_time]),
         Node(
-            package='nav2_controller', executable='controller_server', name='controller_server',
-            output='screen', parameters=[nav2_params], remappings=[('cmd_vel', 'cmd_vel_raw')]),
-        Node(
-            package='nav2_velocity_smoother', executable='velocity_smoother',
-            name='velocity_smoother', output='screen', parameters=[nav2_params],
-            remappings=[('cmd_vel', 'cmd_vel_raw'), ('cmd_vel_smoothed', 'cmd_vel_nav')]),
-        Node(
-            package='nav2_bt_navigator', executable='bt_navigator', name='bt_navigator',
-            output='screen', parameters=[nav2_params]),
-        Node(
-            package='nav2_behaviors', executable='behavior_server', name='behavior_server',
-            output='screen', parameters=[nav2_params], remappings=[('cmd_vel', 'cmd_vel_raw')]),
-        Node(
-            package='nav2_lifecycle_manager', executable='lifecycle_manager',
-            name='lifecycle_manager_navigation', output='screen',
-            parameters=[{
-                **sim_time, 'autostart': True, 'bond_timeout': 4.0,
-                'node_names': NAV2_SERVERS}]),
+            package='astrobot_control', executable='path_tracker', output='screen',
+            condition=nav_core, parameters=[LaunchConfiguration('robot_config'), sim_time]),
+        GroupAction(condition=nav_nav2, actions=[
+            Node(
+                package='nav2_planner', executable='planner_server', name='planner_server',
+                output='screen', parameters=[nav2_params]),
+            # Controller -> velocity smoother -> command mux; recoveries use the same chain.
+            Node(
+                package='nav2_controller', executable='controller_server',
+                name='controller_server', output='screen', parameters=[nav2_params],
+                remappings=[('cmd_vel', 'cmd_vel_raw')]),
+            Node(
+                package='nav2_velocity_smoother', executable='velocity_smoother',
+                name='velocity_smoother', output='screen', parameters=[nav2_params],
+                remappings=[('cmd_vel', 'cmd_vel_raw'), ('cmd_vel_smoothed', 'cmd_vel_nav')]),
+            Node(
+                package='nav2_bt_navigator', executable='bt_navigator', name='bt_navigator',
+                output='screen', parameters=[nav2_params]),
+            Node(
+                package='nav2_behaviors', executable='behavior_server', name='behavior_server',
+                output='screen', parameters=[nav2_params],
+                remappings=[('cmd_vel', 'cmd_vel_raw')]),
+            Node(
+                package='nav2_lifecycle_manager', executable='lifecycle_manager',
+                name='lifecycle_manager_navigation', output='screen',
+                parameters=[{
+                    **sim_time, 'autostart': True, 'bond_timeout': 4.0,
+                    'node_names': NAV2_SERVERS}]),
+        ]),
     ])
     # Simulation only: noisy RTK fixes from ground truth (map = world - home).
     synthetic_rtk = Node(
@@ -171,10 +202,7 @@ def generate_launch_description():
             package='astrobot_exploration', executable='exploration_manager',
             name='exploration_manager', output='screen',
             condition=IfCondition(LaunchConfiguration('start_mission')),
-            parameters=[
-                LaunchConfiguration('mission_params'),
-                {**sim_time, 'return_behavior_tree':
-                    share('behavior_trees', 'navigate_to_pose_lunar_recovery_precise.xml')}]),
+            parameters=[LaunchConfiguration('mission_params'), sim_time]),
     ])
     mission_params = PathJoinSubstitution([
         FindPackageShare('astrobot_exploration'), 'config',
@@ -199,6 +227,13 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'groundmap', default_value='false',
             description='true: run the 0.2 ground map beside the 0.1 terrain (slam:=lio)'),
+        DeclareLaunchArgument(
+            'nav', default_value='nav2', choices=['nav2', 'core'],
+            description='nav2: the 0.1 Nav2 stack. core: astrobot_planning and the '
+                        'astrobot_control path tracker (with slam:=lio terrain:=groundmap).'),
+        DeclareLaunchArgument(
+            'terrain', default_value='0.1',
+            description='0.1 (astrobot_terrain) | groundmap (0.2 ground map cost, slam:=lio)'),
         DeclareLaunchArgument(
             'lidar', default_value='physx',
             description='physx (the simulator publishes the navigation streams) | rtx '

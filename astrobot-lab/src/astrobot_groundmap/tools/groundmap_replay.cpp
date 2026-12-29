@@ -23,7 +23,7 @@
 //        be: registered sweeps, then keyframe corrections. The map frame is tied to the world
 //        at the first pose by position and heading (it is level by itself).
 // Writes <prefix>.json (geometry, frame, statistics, timings) and <prefix>.bin (float32 layers
-// height, spread, weight, step; rows along y).
+// height, spread, weight, step, ground, relief, roughness, slope, cost, reason; rows along y).
 #include <sys/resource.h>
 
 #include <Eigen/Geometry>
@@ -38,6 +38,7 @@
 #include <string>
 #include <vector>
 
+#include "astrobot_groundmap/cost.hpp"
 #include "astrobot_groundmap/ground_estimate.hpp"
 #include "astrobot_groundmap/ground_map.hpp"
 #include "astrobot_lio/estimator.hpp"
@@ -339,12 +340,21 @@ int main(int argc, char ** argv)
   ground_config.relief_from_plane = std::getenv("GM_RELIEF_FROM_CELL") == nullptr;
   astrobot_groundmap::GroundEstimator ground_estimator{ground_config};
   ground_estimator.estimate(cells.data(), width, height, resolution, ground.data());
+  astrobot_groundmap::CostConfig cost_config;
+  override_from("GM_COST_STEP_FREE", &cost_config.step_free);
+  override_from("GM_COST_STEP_LETHAL", &cost_config.step_lethal);
+  override_from("GM_COST_ROUGHNESS_FREE", &cost_config.roughness_free);
+  override_from("GM_COST_ROUGHNESS_FULL", &cost_config.roughness_full);
+  astrobot_groundmap::CostEstimator cost_estimator{cost_config};
+  std::vector<uint8_t> cost(cells.size()), reason(cells.size());
+  cost_estimator.estimate(ground.data(), width, height, resolution, cost.data(), reason.data());
   std::vector<float> layer(cells.size());
-  for (int k = 0; k < 7; ++k) {
+  for (int k = 0; k < 10; ++k) {
     for (size_t i = 0; i < cells.size(); ++i) {
       layer[i] = k == 0 ? cells[i].height : k == 1 ? cells[i].spread : k == 2 ? cells[i].weight :
         k == 3 ? cells[i].step : k == 4 ? ground[i].ground : k == 5 ? ground[i].relief :
-        ground[i].roughness;
+        k == 6 ? ground[i].roughness : k == 7 ? std::hypot(ground[i].slope_x, ground[i].slope_y) :
+        k == 8 ? static_cast<float>(cost[i]) : static_cast<float>(reason[i]);
     }
     std::fwrite(layer.data(), sizeof(float), layer.size(), bin);
   }
@@ -355,7 +365,7 @@ int main(int argc, char ** argv)
   std::fprintf(
     json, "{\"origin\": [%.6f, %.6f], \"resolution\": %.6f, \"width\": %d, \"height\": %d,\n"
     " \"layers\": [\"height\", \"spread\", \"weight\", \"step\", \"ground\", \"relief\","
-    " \"roughness\"], \"poses\": \"%s\",\n"
+    " \"roughness\", \"slope\", \"cost\", \"reason\"], \"poses\": \"%s\",\n"
     " \"world_from_map\": [", min_x, min_y, resolution, width, height, argv[3]);
   for (int r = 0; r < 4; ++r) {
     for (int c = 0; c < 4; ++c) {

@@ -73,9 +73,10 @@ SCENE=$RUN/sim
 OMNILRS_ENVIRONMENT_SEED=$SEED OMNILRS_CAMERA_ENABLED=$CAMERA OMNILRS_RUN_DIR=/$SCENE \
   "${COMPOSE[@]}" up -d --no-deps $SIM >/dev/null 2>&1 || { echo "ABORT: sim up failed" >&2; exit 2; }
 for _ in $(seq 1 90); do
-  docker logs $SIM 2>&1 | grep -q "SELECTED_NAV tile" && break
+  # grep -c reads to the end: with -q the early exit breaks the pipe and pipefail hides the match.
+  [ "$(docker logs $SIM 2>&1 | grep -c "SELECTED_NAV tile")" -gt 0 ] && break
   docker ps --format '{{.Names}}' | grep -qx $SIM || { echo "ABORT: sim exited during boot" >&2; exit 2; }
-  docker logs $SIM 2>&1 | grep -qE "SELECTED_NAV FAILED|Traceback" && { echo "ABORT: sim stream failed" >&2; exit 2; }
+  [ "$(docker logs $SIM 2>&1 | grep -cE "SELECTED_NAV FAILED|Traceback")" -gt 0 ] && { echo "ABORT: sim stream failed" >&2; exit 2; }
   sleep 5
 done
 [ -f "$SCENE/clearance_tile.npz" ] || { echo "ABORT: no sim scene in $SCENE" >&2; exit 2; }

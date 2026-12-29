@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Covers: GMP-14, GMP-15
+// Covers: GMP-14, GMP-15, GMP-18
 
 #include <gtest/gtest.h>
 
@@ -145,6 +145,16 @@ TEST_F(GroundMapNodeTest, GroundAroundTheRoverAndTilesFollowACorrection)
   float relief = 0.0f;
   EXPECT_NEAR(ground_at(first, 2.0, 1.0, &relief), -0.3, 0.03);
   EXPECT_NEAR(relief, 0.25, 0.04);
+  // Costed with it: the rock is lethal, the plain free.
+  const auto cost_at = [](const GroundGrid & grid, double x, double y) {
+    const int column = static_cast<int>(std::floor((x - grid.origin_x) / grid.resolution));
+    const int row = static_cast<int>(std::floor((y - grid.origin_y) / grid.resolution));
+    return grid.cost[row * grid.width + column];
+  };
+  ASSERT_EQ(first.cost.size(), 40000u);
+  ASSERT_EQ(first.reason.size(), 40000u);
+  EXPECT_EQ(cost_at(first, 2.0, 1.0), GroundGrid::COST_LETHAL);
+  EXPECT_EQ(cost_at(first, -3.0, 0.5), 0);
   const GroundGrid * tile = tile_at(-3.0, 0.5);
   ASSERT_NE(tile, nullptr);
   EXPECT_EQ(tile->kind, GroundGrid::TILE);

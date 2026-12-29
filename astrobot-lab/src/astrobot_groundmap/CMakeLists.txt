@@ -13,7 +13,7 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 find_package(ament_cmake REQUIRED)
 find_package(Eigen3 REQUIRED)
 
-add_library(${PROJECT_NAME} SHARED src/ground_estimate.cpp src/ground_map.cpp)
+add_library(${PROJECT_NAME} SHARED src/cost.cpp src/ground_estimate.cpp src/ground_map.cpp)
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
@@ -62,6 +62,8 @@ if(BUILD_TESTING)
   ament_add_gtest(test_ground_estimate test/test_ground_estimate.cpp TIMEOUT 300)
   target_link_libraries(test_ground_estimate ${PROJECT_NAME}
     astrobot_sim_lite::astrobot_sim_lite)
+  ament_add_gtest(test_cost test/test_cost.cpp TIMEOUT 300)
+  target_link_libraries(test_cost ${PROJECT_NAME} astrobot_sim_lite::astrobot_sim_lite)
   ament_add_gtest(test_obstacles test/test_obstacles.cpp TIMEOUT 300)
   target_link_libraries(test_obstacles ${PROJECT_NAME} astrobot_sim_lite::astrobot_sim_lite)
   # The 2 km soak takes minutes: with the full ladder only (scripts/check_core.sh full).
