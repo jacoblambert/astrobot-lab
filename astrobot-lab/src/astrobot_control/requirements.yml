@@ -6,31 +6,101 @@
 # (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
 requirements:
   - id: CTL-01
-    status: planned
+    status: active
     module: "M6"
     origin: audit-0.1
-    text: "Permission gate sits after the velocity smoother: after any hold the next command goes out at full value, no ramp. Verified"
-    test: "Drop permission 0.15 s mid-stream: output slew after re-grant within the limit"
+    text: "The command mux approaches the selected command within the acceleration limits (0.25 m/s2, 1.0 rad/s2): after any hold the output ramps up from zero, while a stop or a slower command goes out at once; a stalled loop releases no more than 0.1 s of acceleration"
+    test: "Drop permission 0.15 s mid-stream: zero at once, output slew after re-grant within the limit"
   - id: CTL-02
-    status: planned
+    status: active
     module: "M6"
     origin: audit-0.1
-    text: "Heartbeat timeout is a hard-coded 0.1 s wall time; each trip clears the command caches"
-    test: "Status at 50 Hz with 150 ms jitter: count zero outputs; parameter exists"
+    text: "The longest gap between motion permissions is a parameter (localization_timeout_sec, 0.5 s) measured in the node's clock; a late permission holds the output only while it is late and drops no command, a denial drops the commands given before it"
+    test: "Permissions at 50 Hz with 150 ms gaps: no zero output; parameter exists; held past the timeout"
   - id: CTL-03
-    status: planned
+    status: active
     module: "M6, M10"
     origin: audit-0.1
-    text: "E-stop is unlatched and volatile, and nothing publishes it; the console has no e-stop"
+    text: "The emergency stop is latched on its topic (control/estop, reliable and transient local): a mux that starts after the stop was raised outputs zero from its first cycle until the stop is released"
     test: "Mux started after a latched e-stop outputs zero"
   - id: CTL-04
-    status: planned
+    status: active
     module: "M6, M8"
     origin: audit-0.1
-    text: "Mux clamps (0.30 m/s, 1.50 rad/s) exceed the navigation limits (0.18, 0.8); `require_localization` true only through launch"
-    test: "Mux limits at or below controller limits, from one source"
+    text: "The mux and the path tracker read one set of limits (max_linear 0.18 m/s, max_angular 0.8 rad/s, max_linear_accel, max_angular_accel) from config/robot.yaml, which are also the mux's defaults; motion permission is required by default"
+    test: "Mux limits equal the tracker's, from one source; default requires permission"
   - id: CTL-05
     status: active
     module: "M6"
     origin: roadmap-0.2
     text: "The command mux node forwards the selected source within its limits and outputs zero on a stale command, an emergency stop, hold mode, a source that is not selected, and a missing, denied or stale motion permission"
+  - id: CTL-06
+    status: active
+    module: "M6"
+    origin: roadmap-0.2
+    text: "The path tracker checks its configuration at construction; the same pose, grid, path and history give the same command, from a fixed lattice of targets and buffers sized at construction"
+  - id: CTL-07
+    status: active
+    module: "M6"
+    origin: "roadmap-0.2 (CTL-01)"
+    text: "Every command is reached from the last one within the acceleration limits and stays within the speed limits (0.18 m/s, 0.8 rad/s, 0.25 m/s2, 1.0 rad/s2), also after a hold and when stopping"
+  - id: CTL-08
+    status: active
+    module: "M6"
+    origin: roadmap-0.2
+    text: "The tracker follows a path to within its tolerance: it turns on the spot toward a path behind it, holds a straight path within 0.10 m, reports the path left and its distance from it, and stops inside the goal tolerance"
+  - id: CTL-09
+    status: active
+    module: "M6"
+    origin: "roadmap-0.2 (LSN-05)"
+    text: "No command moves any part of the padded footprint onto a lethal cell within the rollout horizon: the tracker goes around what stands beside the path and reports blocked when nothing is admissible"
+  - id: CTL-10
+    status: active
+    module: "M6"
+    origin: "2026-12-29 seed-42 and seed-7 runs under Nav2"
+    text: "A rover whose footprint already touches lethal cells can still move, by any motion that puts it on no more of them: it backs or turns out instead of standing blocked"
+  - id: CTL-11
+    status: active
+    module: "M6"
+    origin: "roadmap-0.2 (LSN-07)"
+    text: "The rover does not back onto ground it has neither observed nor driven over, and drives forward onto unobserved ground no faster than a creep speed"
+  - id: CTL-12
+    status: active
+    module: "M6"
+    origin: roadmap-0.2
+    text: "Planner and tracker together reach goals across a rock field revealed only within sensor range, re-planning when blocked, with the footprint never on a rock, and keep tracking across a map to odom correction in mid-path"
+  - id: CTL-13
+    status: active
+    module: "M6"
+    origin: "roadmap-0.2 (CTL-01)"
+    text: "The path tracker node follows a FollowPath goal given in the map frame on the local ground grid and the SLAM odometry, and ends it with a code: reached, blocked, no progress, stale input, cancelled, replaced by a newer goal; while motion is not permitted it stands, the goal waits, and the next command ramps up from rest"
+  - id: CTL-14
+    status: active
+    module: "M6"
+    origin: "2026-12-29 seed-7 runs on the core navigation (rover up to 1.15 m off a new path)"
+    text: "The tracker predicts the rover's motion with its measured answer to commands (speed and turn rate reached per unit commanded), so a rover that turns slower than commanded is not driven wide of a path that starts off its heading"
+  - id: CTL-15
+    status: active
+    module: "M6"
+    origin: "2026-12-29 rough world seed 411: the rover stood 24 minutes while paths were replaced every 6 s"
+    text: "A goal that replaces the path being followed keeps the tracker's blocked and no-progress clocks running; progress is ground covered by the rover, so a rover that stands or shuffles in place ends its goal as no progress within the patience however often it is re-planned, with a log line saying where and why"
+  - id: CTL-16
+    status: active
+    module: "M6"
+    origin: "2026-12-29 rough world seed 411: a rock by the front corner closed the turn toward the path and the least motion scored best"
+    text: "When the rover must turn on the spot toward its path and that turn would sweep the footprint onto lethal cells, it turns the long way round if that is clear and otherwise backs off over ground it knows until a turn is clear; it does not stand in place"
+  - id: CTL-17
+    status: active
+    module: "M6"
+    origin: "roadmap-0.2 (speed caps on costly ground)"
+    text: "With crossable cost under the padded footprint the rover drives no faster than a cap that falls from the speed limit on free ground to costly_speed (0.09 m/s) on a cell of the highest crossable cost, and speeds up again once it is past"
+  - id: CTL-18
+    status: active
+    module: "M6"
+    origin: roadmap-0.2
+    text: "A control step allocates no memory and takes under 10 ms on the development CPU, a small part of the control period; measured over a drive across a rock field with re-planning"
+  - id: CTL-19
+    status: active
+    module: "M6"
+    origin: "2026-12-29 rough world seed 42 (rover stood for good in a gap between two rocks)"
+    text: "When the padded footprint is on lethal cells and no motion keeps it off more of them, the rover creeps back the way it came, to the last place it remembers where the padded footprint is clear: no faster than escape_speed, judged on its body with escape_padding (0.02 m) of the padding kept, and until the padded footprint is clear; the body is never put on a lethal cell, and without that margin to give up the rover reports blocked"

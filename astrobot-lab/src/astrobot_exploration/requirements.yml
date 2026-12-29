@@ -101,3 +101,9 @@ requirements:
     module: "M5, M7"
     origin: audit-0.1
     text: "Precheck: timed-out request not cancelled; path planned on one map and judged on another"
+  - id: EXP-18
+    status: active
+    module: "M7"
+    origin: "2026-12-30 rough seed 411: return home failed 7.9 m out after five plans in 8 s"
+    text: "A return home that ends away from home is retried, a configured number of times, by way of a place the rover stood on its way out, each retry reaching further back; only then does the mission fail"
+    test: "Scripted navigator: first home goal refused, then a leg 2 m back and home succeed; with nothing ever reached, three legs then failed"

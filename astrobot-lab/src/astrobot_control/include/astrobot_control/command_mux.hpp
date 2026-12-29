@@ -27,17 +27,21 @@ struct Command
 struct MuxConfig
 {
   double nav_timeout_s{0.5}, teleop_timeout_s{0.5};
-  double max_linear{0.5}, max_angular{1.2};
+  // One set of limits for the rover, the same the path tracker plans with (config/robot.yaml).
+  double max_linear{0.18}, max_angular{0.8};
+  double max_linear_accel{0.25}, max_angular_accel{1.0};
   double linear_scale{1.0}, angular_scale{1.0};
-  bool require_localization{false};
-  double localization_timeout_s{0.1};
+  bool require_localization{true};
+  // Longest gap between motion permissions before the output is held.
+  double localization_timeout_s{0.5};
 };
 
 // Velocity command arbitration: teleop overrides navigation (auto), or one source only (nav /
 // teleop), or hold. Stale sources, e-stop and (optionally) a missing or denied localization
 // permission all command zero. A re-granted permission requires fresh commands. Acceleration
 // shaping belongs upstream (nav2_velocity_smoother). Times are monotonic seconds.
-class CommandMux {
+class CommandMux
+{
 public:
   explicit CommandMux(MuxConfig config = {})
   : config_(config) {}
@@ -47,8 +51,10 @@ public:
   void nav(const Command & command, double now);
   void teleop(const Command & command, double now);
   void localization(bool motion_permitted, double now);
-  // Selected output and its source: "nav", "teleop" or "hold".
+  // Output of this cycle and its source: "nav", "teleop" or "hold". The selected command is
+  // approached within the acceleration limits; a stop or a slower command goes out at once.
   Command step(double now, std::string * source = nullptr);
+  // The selected command before the acceleration limits.
   Command select(double now, std::string * source) const;
   Command limit(const Command & command) const;
 
@@ -69,6 +75,7 @@ private:
   std::optional<double> localization_stamp_, nav_stamp_, teleop_stamp_;
   std::optional<Command> nav_, teleop_;
   Command last_output_;
+  std::optional<double> last_step_;
   std::string last_source_{"hold"};
 };
 

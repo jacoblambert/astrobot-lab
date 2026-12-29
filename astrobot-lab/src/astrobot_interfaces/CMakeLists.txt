@@ -6,6 +6,7 @@ find_package(std_msgs REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/GroundGrid.msg"
   "msg/GroundMapStatus.msg"
@@ -18,9 +19,12 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/SlamFramePose.msg"
   "msg/SlamObservation.msg"
   "msg/SlamRevision.msg"
+  "srv/ComputePath.srv"
   "srv/GetSlamSnapshot.srv"
   "srv/ResetMap.srv"
-  DEPENDENCIES std_msgs builtin_interfaces geometry_msgs sensor_msgs)
+  "action/FollowPath.action"
+  "action/NavigateTo.action"
+  DEPENDENCIES std_msgs builtin_interfaces geometry_msgs sensor_msgs nav_msgs)
 ament_export_dependencies(rosidl_default_runtime)
 
 # Space ROS lint suite, run by scripts/check_core.sh in the core image (the script chooses the

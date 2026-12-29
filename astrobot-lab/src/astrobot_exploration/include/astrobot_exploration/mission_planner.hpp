@@ -229,6 +229,45 @@ private:
   std::vector<Memory> blacklist_, precheck_rejects_, recent_goals_;
 };
 
+// Places the rover has stood, oldest first: ground it is known to have driven. A return home
+// that fails is retried by way of one of them (EXP-18).
+class ReturnTrail
+{
+public:
+  explicit ReturnTrail(double spacing = 1.0, size_t capacity = 512)
+  : spacing_(spacing), capacity_(capacity) {}
+
+  void add(const Pose2D & pose)
+  {
+    if (!trail_.empty() &&
+      std::hypot(pose.x - trail_.back().x, pose.y - trail_.back().y) < spacing_)
+    {
+      return;
+    }
+    if (trail_.size() >= capacity_) {trail_.erase(trail_.begin());}
+    trail_.push_back(pose);
+  }
+
+  // The newest place at least `distance` from `here`, and every place after it forgotten, so
+  // the next call reaches further back.
+  std::optional<Pose2D> back(const Pose2D & here, double distance)
+  {
+    while (!trail_.empty()) {
+      const Pose2D last = trail_.back();
+      trail_.pop_back();
+      if (std::hypot(last.x - here.x, last.y - here.y) >= distance) {return last;}
+    }
+    return std::nullopt;
+  }
+
+  size_t size() const {return trail_.size();}
+
+private:
+  double spacing_;
+  size_t capacity_;
+  std::vector<Pose2D> trail_;
+};
+
 // Candidate rankings of the built-in strategies (shared by the plugins).
 // explore_radius: nearest unvisited coverage cell, else frontiers.
 std::vector<Candidate> explore_radius_candidates(MissionPlanner & planner, double now);

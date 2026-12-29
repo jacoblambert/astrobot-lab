@@ -6,7 +6,8 @@ Extract what the rough-world video shows from a recorded drive (run in astrobot-
 
 Writes: truth.npy (t x y z qx qy qz qw), sweeps.npz (per registered sweep kept: stamp, the
 estimator's odometry pose, a sample of its points in the odometry frame), grids.npz (the
-groundmap/local windows at 1 Hz: stamp, origin, ground and relief as float16), status.json.
+groundmap/local windows at 1 Hz: stamp, origin, ground and relief as float16, cost and reason),
+status.json, nav.npz (paths followed, map <- odom over time, empty without them).
 """
 import argparse
 import json
@@ -53,7 +54,10 @@ def main():
     truth, sweep_t, sweep_pose, sweep_points, sweep_count = [], [], [], [], []
     grid_t, grid_origin, grid_ground, grid_relief, grid_shape = [], [], [], [], None
     status, last_grid, n = [], -1e9, 0
-    first = ['/gt/base_link_pose', ns + '/lio/registered_sweep']
+    grid_cost, grid_reason = [], []
+    path_t, path_xy, path_n, corr = [], [], [], []
+    first = ['/gt/base_link_pose', ns + '/lio/registered_sweep', ns + '/follow_path/path',
+             ns + '/lio/keyframe_correction']
     ground = [ns + '/groundmap/local', ns + '/groundmap/status']
     import itertools
     stream = reader(args.bag, first + ground) if not args.grids_bag else itertools.chain(
@@ -86,6 +90,15 @@ def main():
             grid_origin.append([msg.origin_x, msg.origin_y])
             grid_ground.append(np.asarray(msg.ground, dtype=np.float32).astype(np.float16))
             grid_relief.append(np.asarray(msg.relief, dtype=np.float32).astype(np.float16))
+            grid_cost.append(np.frombuffer(bytes(msg.cost), np.uint8))
+            grid_reason.append(np.frombuffer(bytes(msg.reason), np.uint8))
+        elif topic == ns + '/follow_path/path':
+            xy = np.array([[q.pose.position.x, q.pose.position.y] for q in msg.poses], np.float32)
+            path_t.append(stamp(msg.header))
+            path_xy.append(xy.reshape(-1, 2))
+            path_n.append(len(xy))
+        elif topic == ns + '/lio/keyframe_correction':
+            corr.append([stamp(msg.header)] + pose7(msg.map_from_odom))
         elif topic == ns + '/groundmap/status':
             status.append(dict(t=stamp(msg.header), bytes=int(msg.bytes), patches=int(msg.patches),
                                add_ms=float(msg.add_ms), local_ms=float(msg.local_ms),
@@ -94,7 +107,11 @@ def main():
     np.savez(os.path.join(args.out, 'sweeps.npz'), t=np.array(sweep_t), pose=np.array(sweep_pose),
              count=np.array(sweep_count), points=np.concatenate(sweep_points))
     np.savez(os.path.join(args.out, 'grids.npz'), t=np.array(grid_t), origin=np.array(grid_origin),
-             shape=np.array(grid_shape), ground=np.stack(grid_ground), relief=np.stack(grid_relief))
+             shape=np.array(grid_shape), ground=np.stack(grid_ground), relief=np.stack(grid_relief),
+             cost=np.stack(grid_cost), reason=np.stack(grid_reason))
+    np.savez(os.path.join(args.out, 'nav.npz'), path_t=np.array(path_t), path_n=np.array(path_n),
+             path_xy=np.concatenate(path_xy) if path_xy else np.zeros((0, 2), np.float32),
+             corrections=np.array(corr).reshape(-1, 8))
     json.dump(status, open(os.path.join(args.out, 'status.json'), 'w'))
     print(f'{len(truth)} truth poses, {len(sweep_t)} sweeps ({len(sweep_points)} kept), '
           f'{len(grid_t)} grids {grid_shape}, {len(status)} status')

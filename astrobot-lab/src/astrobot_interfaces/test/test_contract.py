@@ -14,7 +14,7 @@
 """
 Field contract of the Astrobot interfaces. Covers: IFC-01, IFC-02.
 
-``contract.json`` freezes the fields, types and constants of every message and service. A
+``contract.json`` freezes the fields, types and constants of every message, service and action. A
 change to an interface fails here until the contract is updated on purpose, in the same change
 as its consumers. Regenerate with ``python3 test/test_contract.py --write``.
 """
@@ -30,7 +30,8 @@ CONTRACT = pathlib.Path(__file__).with_name('contract.json')
 MESSAGES = ['GroundGrid', 'GroundMapStatus', 'KeyframeCorrection', 'KeyframePose',
             'LandmarkObservation', 'LioStatus', 'LocalizationStatus', 'RegisteredSweep',
             'SlamFramePose', 'SlamObservation', 'SlamRevision']
-SERVICES = ['GetSlamSnapshot', 'ResetMap']
+SERVICES = ['ComputePath', 'GetSlamSnapshot', 'ResetMap']
+ACTIONS = ['FollowPath', 'NavigateTo']
 
 
 def describe(cls):
@@ -51,6 +52,10 @@ def current():
         service = getattr(srv, name)
         out[f'srv/{name}.Request'] = describe(service.Request)
         out[f'srv/{name}.Response'] = describe(service.Response)
+    action = importlib.import_module('astrobot_interfaces.action')
+    for name in ACTIONS:
+        for part in ('Goal', 'Result', 'Feedback'):
+            out[f'action/{name}.{part}'] = describe(getattr(getattr(action, name), part))
     return out
 
 

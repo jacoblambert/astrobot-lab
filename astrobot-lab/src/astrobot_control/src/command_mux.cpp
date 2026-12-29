@@ -24,6 +24,15 @@ namespace
 
 double clamp(double value, double lo, double hi) {return std::min(std::max(value, lo), hi);}
 
+/// `target` approached from `last`: a smaller magnitude of the same sign at once, a larger one
+/// or the other sign by at most `rise` from what is kept.
+double ramp(double last, double target, double rise)
+{
+  const double kept = (last * target > 0.0) ? std::min(std::abs(last), std::abs(target)) : 0.0;
+  const double magnitude = std::min(std::abs(target), kept + rise);
+  return std::copysign(magnitude, target);
+}
+
 }  // namespace
 
 bool CommandMux::valid_mode(const std::string & mode)
@@ -66,11 +75,11 @@ void CommandMux::teleop(const Command & command, double now)
 
 void CommandMux::localization(bool motion_permitted, double now)
 {
-  const bool was_allowed = localization_allowed_ && fresh(localization_stamp_,
-      config_.localization_timeout_s, now);
   localization_allowed_ = motion_permitted;
   localization_stamp_ = now;
-  if (!motion_permitted || !was_allowed) {  // a commanded motion never survives a hold
+  // A command given before a denial never survives it. A late permission only holds the output
+  // while it is late: the commands are not dropped, and the output ramps up again.
+  if (!motion_permitted) {
     nav_.reset();
     teleop_.reset();
     nav_stamp_.reset();
@@ -81,9 +90,9 @@ void CommandMux::localization(bool motion_permitted, double now)
 Command CommandMux::select(double now, std::string * source) const
 {
   auto out = [&](const std::optional<Command> & command, const char * name) {
-      if (source) {*source = command ? name : "hold";}
-      return command ? *command : Command{};
-    };
+    if (source) {*source = command ? name : "hold";}
+    return command ? *command : Command{};
+  };
   if (estop_ || mode_ == "hold") {return out(std::nullopt, "hold");}
   if (config_.require_localization &&
     (!localization_allowed_ || !fresh(localization_stamp_, config_.localization_timeout_s, now)))
@@ -102,10 +111,14 @@ Command CommandMux::step(double now, std::string * source)
 {
   std::string selected;
   const Command target = select(now, &selected);
-  last_output_ = target;
+  // The time since the last cycle, bounded so a stalled loop cannot release a jump.
+  const double dt = last_step_ ? clamp(now - *last_step_, 0.0, 0.1) : 0.0;
+  last_step_ = now;
+  last_output_ = {ramp(last_output_.linear, target.linear, config_.max_linear_accel * dt),
+    ramp(last_output_.angular, target.angular, config_.max_angular_accel * dt)};
   last_source_ = selected;
   if (source) {*source = selected;}
-  return target;
+  return last_output_;
 }
 
 }  // namespace astrobot_control

@@ -12,12 +12,15 @@
   <depend>astrobot_interfaces</depend>
   <depend>diagnostic_msgs</depend>
   <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
   <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
   <depend>rclcpp_components</depend>
   <depend>std_msgs</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>astrobot_testing</test_depend>
+  <test_depend>astrobot_planning</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

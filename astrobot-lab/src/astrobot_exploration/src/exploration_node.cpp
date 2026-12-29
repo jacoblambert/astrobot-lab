@@ -26,11 +26,11 @@
 #include <string>
 #include <vector>
 
+#include <astrobot_interfaces/action/navigate_to.hpp>
 #include <astrobot_interfaces/msg/localization_status.hpp>
+#include <astrobot_interfaces/srv/compute_path.hpp>
 #include <geometry_msgs/msg/pose_array.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
-#include <nav2_msgs/action/compute_path_to_pose.hpp>
-#include <nav2_msgs/action/navigate_to_pose.hpp>
 #include <nav_msgs/msg/occupancy_grid.hpp>
 #include <nlohmann/json.hpp>
 #include <pluginlib/class_loader.hpp>
@@ -46,8 +46,8 @@ namespace astrobot_exploration
 {
 
 using nlohmann::json;
-using NavigateToPose = nav2_msgs::action::NavigateToPose;
-using ComputePathToPose = nav2_msgs::action::ComputePathToPose;
+using NavigateTo = astrobot_interfaces::action::NavigateTo;
+using ComputePath = astrobot_interfaces::srv::ComputePath;
 using LocalizationStatus = astrobot_interfaces::msg::LocalizationStatus;
 
 namespace
@@ -104,11 +104,12 @@ public:
       declare_parameter("base_yaw_offset", M_PI)};
     p.home_radius_m = declare_parameter("home_radius_m", p.home_radius_m);
     home_reached_radius_m_ = declare_parameter("home_reached_radius_m", 0.9);
+    return_max_legs_ = static_cast<int>(declare_parameter("return_max_legs", 3));
+    return_leg_m_ = declare_parameter("return_leg_m", 2.0);
     p.home_approach_radius_m = declare_parameter("home_approach_radius_m",
         p.home_approach_radius_m);
     p.home_approach_clearance_m = declare_parameter("home_approach_clearance_m",
         p.home_approach_clearance_m);
-    return_behavior_tree_ = declare_parameter<std::string>("return_behavior_tree", "");
     p.mission_visit_margin_m = declare_parameter("mission_visit_margin_m",
         p.mission_visit_margin_m);
     max_goals_ = static_cast<int>(declare_parameter("max_goals", 500));
@@ -171,7 +172,6 @@ public:
     // the path is still unknown; Nav2 and the live local costmap still avoid observed hazards.
     teleop_precheck_ = declare_parameter("teleop_precheck_enabled", false);
     precheck_timeout_sec_ = declare_parameter("planner_precheck_timeout_sec", 8.0);
-    planner_id_ = declare_parameter<std::string>("planner_id", "GridBased");
     p.precheck_corridor_radius_m = declare_parameter("planner_precheck_corridor_radius_m",
         p.precheck_corridor_radius_m);
     p.precheck_max_cost = static_cast<int>(declare_parameter("planner_precheck_max_cost",
@@ -239,6 +239,7 @@ public:
         [this](const geometry_msgs::msg::PoseStamped & m) {
           planner_.set_pose(compose({m.pose.position.x, m.pose.position.y,
             yaw_of(m.pose.orientation)}, base_offset_));
+          if (!returning_home_) {trail_.add(*planner_.pose());}
     });
     teleop_sub_ = create_subscription<geometry_msgs::msg::PoseStamped>(
       declare_parameter<std::string>("teleop_goal_topic", "teleop/goal"), 10,
@@ -259,10 +260,10 @@ public:
         2);
     status_pub_ = create_publisher<std_msgs::msg::String>("exploration/status", 10);
     events_pub_ = create_publisher<std_msgs::msg::String>("exploration/events", 20);
-    nav_client_ = rclcpp_action::create_client<NavigateToPose>(this,
-        declare_parameter<std::string>("action_name", "navigate_to_pose"));
-    plan_client_ = rclcpp_action::create_client<ComputePathToPose>(
-        this, declare_parameter<std::string>("planner_action_name", "compute_path_to_pose"));
+    nav_client_ = rclcpp_action::create_client<NavigateTo>(this,
+        declare_parameter<std::string>("action_name", "navigate_to"));
+    plan_client_ = create_client<ComputePath>(
+      declare_parameter<std::string>("planner_service_name", "compute_path"));
     started_at_ = now_s();
     timer_ = rclcpp::create_timer(this, get_clock(), std::chrono::duration<double>(cycle_period),
         [this] {cycle();});
@@ -461,6 +462,11 @@ private:
     if (returning_home_ || !planner_.home()) {return;}
     returning_home_ = true;
     return_reason_ = reason;
+    send_home_goal();
+  }
+
+  void send_home_goal()
+  {
     bool moved = false;
     const Pose2D goal = planner_.has_map() ? planner_.home_goal(&moved) : *planner_.home();
     if (moved) {
@@ -469,6 +475,36 @@ private:
       event("home_approach", {{"kind", "return_home"}}, goal);
     }
     send_goal(goal, "return_home", std::nullopt);
+  }
+
+  // A return home that failed away from home: drive back to a place the rover stood on its
+  // way out, then try home again from there. False when the legs are used up.
+  bool retry_return()
+  {
+    if (return_legs_ >= return_max_legs_ || !planner_.pose()) {return false;}
+    ++return_legs_;
+    next_goal_ = trail_.back(*planner_.pose(), return_leg_m_);
+    next_kind_ = next_goal_ ? "return_leg" : "return_home";
+    RCLCPP_WARN(get_logger(), "return home failed %.2f m from home: retry %d of %d %s",
+        planner_.distance_from_robot(*planner_.home()), return_legs_, return_max_legs_,
+        next_goal_ ? "by way of a place on the way out" : "directly");
+    return true;
+  }
+
+  // The goal a result handler asked for, sent once the finished goal is cleared.
+  bool send_next_goal()
+  {
+    if (next_kind_.empty()) {return false;}
+    const std::string kind = next_kind_;
+    next_kind_.clear();
+    if (kind == "return_leg") {
+      event("return_leg", {{"kind", kind}, {"leg", return_legs_}}, *next_goal_);
+      send_goal(*next_goal_, kind, std::nullopt);
+    } else {
+      send_home_goal();
+    }
+    next_goal_.reset();
+    return true;
   }
 
   void mission_failed(const std::string & reason)
@@ -489,11 +525,12 @@ private:
       return;
     }
     const bool precheck = precheck_enabled_ && kind != "return_home" && kind != "reveal" &&
+      kind != "return_leg" &&
       (kind != "teleop_goal" || teleop_precheck_);
     if (precheck) {
       start_precheck(pose, kind, candidate);
     } else {
-      send_nav_goal(pose, kind, candidate);  // home is a normal Nav2 goal with its bounded recovery
+      send_nav_goal(pose, kind, candidate);  // the navigator retries a return itself
     }
   }
 
@@ -539,12 +576,9 @@ private:
     cancel_requested_ = false;
     ++goal_count_;
     if (kind == "explore") {planner_.remember_goal(pose.x, pose.y, now_s());}
-    NavigateToPose::Goal goal;
-    goal.pose = stamped(pose);
-    if (kind == "return_home" && !return_behavior_tree_.empty()) {
-      goal.behavior_tree = return_behavior_tree_;
-    }
-    selected_goal_pub_->publish(goal.pose);
+    NavigateTo::Goal goal;
+    goal.goal = stamped(pose);
+    selected_goal_pub_->publish(goal.goal);
     RCLCPP_INFO(get_logger(), "goal %d: %s x=%.2f y=%.2f score=%.2f distance=%.1fm", goal_count_,
         kind.c_str(), pose.x,
                 pose.y, active_goal_score_, active_goal_distance_);
@@ -553,7 +587,7 @@ private:
         {"timeout_sec", active_goal_timeout_}},
           pose, candidate);
     const double sent_at = now_s();
-    rclcpp_action::Client<NavigateToPose>::SendGoalOptions options;
+    rclcpp_action::Client<NavigateTo>::SendGoalOptions options;
     options.goal_response_callback = [this, generation, kind, pose](auto handle) {
         if (!current(generation)) {
           if (handle) {nav_client_->async_cancel_goal(handle);}
@@ -583,6 +617,14 @@ private:
   void goal_result(int status, double duration, const std::string & kind, const Pose2D & pose)
   {
     const std::string cancel_reason = cancel_reason_;
+    if (kind == "return_leg") {
+      // Reached or not, the rover has moved: home is tried again from where it is.
+      event("return_leg_done", {{"kind", kind}, {"status", status}, {"duration_sec", duration}},
+          pose);
+      clear_active_goal();
+      send_home_goal();
+      return publish_status("running");
+    }
     if (status == static_cast<int>(rclcpp_action::ResultCode::SUCCEEDED)) {
       ++success_count_;
       event("goal_succeeded",
@@ -591,7 +633,7 @@ private:
       if (kind == "return_home") {
         if (planner_.home_reached(home_reached_radius_m_)) {
           finished_ = true;
-        } else {
+        } else if (!retry_return()) {
           mission_failed("return_failed");
         }
       }
@@ -623,12 +665,13 @@ private:
           RCLCPP_INFO(get_logger(), "return home: close enough (%.2f m <= %.2f m)", d,
               home_reached_radius_m_);
           event("return_home_close_enough", {{"kind", "return_home"}, {"home_dist", d}});
-        } else {
+        } else if (!retry_return()) {
           mission_failed("return_failed");
         }
       }
     }
     clear_active_goal();
+    if (send_next_goal()) {return publish_status("running");}
     publish_status(strategy_->autonomous() ? "running" : "awaiting_command");
   }
 
@@ -677,7 +720,7 @@ private:
     const Pose2D & pose, const std::string & kind,
     const std::optional<Candidate> & candidate)
   {
-    if (!plan_client_->wait_for_action_server(std::chrono::seconds(1))) {
+    if (!plan_client_->wait_for_service(std::chrono::seconds(1)) || !planner_.pose()) {
       event("planner_unavailable", {{"kind", kind}}, pose);
       if (kind == "return_home") {mission_failed("return_failed");}
       return;
@@ -689,26 +732,15 @@ private:
     pending_kind_ = kind;
     pending_candidate_ = candidate;
     event("planner_precheck_started", {{"kind", kind}}, pose, candidate);
-    ComputePathToPose::Goal goal;
-    goal.goal = stamped(pose);
-    goal.planner_id = planner_id_;
-    goal.use_start = false;
-    rclcpp_action::Client<ComputePathToPose>::SendGoalOptions options;
-    options.goal_response_callback = [this, generation](auto handle) {
-        if (!current(generation)) {
-          if (handle) {plan_client_->async_cancel_goal(handle);}
-          return;
-        }
-        if (!handle) {reject_pending("planner_rejected");}
-      };
-    options.result_callback = [this, generation](const auto & result) {
+    auto request = std::make_shared<ComputePath::Request>();
+    request->start = stamped(*planner_.pose());
+    request->goal = stamped(pose);
+    plan_client_->async_send_request(
+      request, [this, generation](rclcpp::Client<ComputePath>::SharedFuture future) {
         if (!current(generation) || !pending_check_) {return;}
-        const auto & r = *result.result;
-        if (result.code != rclcpp_action::ResultCode::SUCCEEDED || r.error_code != 0 ||
-          r.path.poses.empty())
-        {
-          return reject_pending(!r.error_msg.empty() ? r.error_msg : "planner_error_" +
-            std::to_string(r.error_code));
+        const auto & r = *future.get();
+        if (r.code != ComputePath::Response::OK || r.path.poses.empty()) {
+          return reject_pending("planner_code_" + std::to_string(r.code));
         }
         if (auto error = planner_.goal_quality_error(pending_pose_); !error.empty()) {
           return reject_pending(error);
@@ -725,8 +757,7 @@ private:
         const auto kind = pending_kind_;
         const auto candidate = pending_candidate_;
         send_nav_goal(pose, kind, candidate);
-      };
-    plan_client_->async_send_goal(goal, options);
+      });
   }
 
   void reject_pending(const std::string & reason)
@@ -848,7 +879,7 @@ private:
   MissionPlanner planner_;
   pluginlib::ClassLoader<MissionStrategy> loader_;
   std::shared_ptr<MissionStrategy> strategy_;
-  std::string mission_mode_, frame_id_, return_behavior_tree_, planner_id_;
+  std::string mission_mode_, frame_id_;
   Pose2D base_offset_;
   double home_reached_radius_m_{0.9}, max_duration_sec_{1800}, goal_timeout_sec_{120},
   goal_timeout_per_meter_sec_{18};
@@ -863,11 +894,16 @@ private:
   uint64_t map_epoch_{0}, generation_{0};
   bool started_{false}, finished_{false}, failed_{false}, returning_home_{false};
   std::string return_reason_;
+  ReturnTrail trail_;
+  int return_max_legs_{3}, return_legs_{0};
+  double return_leg_m_{2.0};
+  std::optional<Pose2D> next_goal_;
+  std::string next_kind_;
   std::optional<std::string> pending_return_;
   std::optional<Resume> resume_;
   int goal_count_{0}, success_count_{0}, failure_count_{0}, precheck_rejections_{0};
   bool active_goal_{false}, cancel_requested_{false};
-  rclcpp_action::ClientGoalHandle<NavigateToPose>::SharedPtr goal_handle_;
+  rclcpp_action::ClientGoalHandle<NavigateTo>::SharedPtr goal_handle_;
   double active_goal_started_at_{0}, active_goal_timeout_{0}, active_goal_distance_{0},
   active_goal_score_{0};
   Pose2D active_goal_pose_;
@@ -888,8 +924,8 @@ private:
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr selected_goal_pub_;
   rclcpp::Publisher<nav_msgs::msg::OccupancyGrid>::SharedPtr mission_grid_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_, events_pub_;
-  rclcpp_action::Client<NavigateToPose>::SharedPtr nav_client_;
-  rclcpp_action::Client<ComputePathToPose>::SharedPtr plan_client_;
+  rclcpp_action::Client<NavigateTo>::SharedPtr nav_client_;
+  rclcpp::Client<ComputePath>::SharedPtr plan_client_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 

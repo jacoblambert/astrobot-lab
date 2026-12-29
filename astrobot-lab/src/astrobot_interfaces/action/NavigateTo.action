@@ -1,0 +1,22 @@
+# Drive to a goal in the map frame (astrobot_planning navigator): plan, hand the path to the path
+# tracker, and plan again when new cost blocks the path ahead, when a pose-graph correction moves
+# the map, when the tracker gives a path up, and at a slow period. A new goal replaces the one
+# being driven without stopping the rover.
+geometry_msgs/PoseStamped goal
+---
+uint8 REACHED=0
+uint8 NO_PATH=1        # no path could be planned, after the retries (see plan_code)
+uint8 GAVE_UP=2        # the tracker gave paths up as often as allowed (see follow_code)
+uint8 CANCELED=3
+uint8 REPLACED=4       # a newer goal took over
+uint8 NO_POSE=5        # the rover's pose stopped arriving
+uint8 INVALID=6        # goal in the wrong frame
+uint8 code
+uint8 plan_code        # ComputePath code of the last plan
+uint8 follow_code      # FollowPath code of the last path that ended
+float32 distance       # straight line from the rover to the goal when the action ended, m
+uint16 plans           # paths handed to the tracker
+---
+float32 distance       # straight line from the rover to the goal, m
+float32 remaining      # length of the path being followed beyond the rover, m
+uint16 plans

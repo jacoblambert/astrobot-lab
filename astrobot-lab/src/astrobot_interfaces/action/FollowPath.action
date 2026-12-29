@@ -1,0 +1,17 @@
+# Follow a path given in the map frame (astrobot_control path tracker). A new goal replaces the
+# one being followed without stopping the rover.
+nav_msgs/Path path
+---
+uint8 REACHED=0
+uint8 BLOCKED=1        # no motion was admissible for longer than the patience
+uint8 NO_PROGRESS=2    # the rover covered no ground for longer than the patience, on any path
+uint8 STALE=3          # pose or cost grid stopped arriving
+uint8 CANCELED=4
+uint8 REPLACED=5       # a newer goal took over
+uint8 INVALID=6        # empty path or wrong frame
+uint8 code
+float32 remaining      # path left when the action ended, m
+---
+float32 remaining      # path left ahead of the rover, m
+float32 offset         # distance of the rover from the path, m
+uint8 state            # PathTracker state: 1 tracking, 2 reached, 3 blocked

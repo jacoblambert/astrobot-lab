@@ -8,6 +8,8 @@
   <member_of_group>rosidl_interface_packages</member_of_group>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>action_msgs</depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>rosidl_runtime_py</test_depend>
   <test_depend>ament_lint_auto</test_depend>

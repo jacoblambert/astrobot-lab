@@ -189,6 +189,25 @@ TEST(MissionPlanner, PathQualityScalesTheUnknownToleranceWithDistance) {
   EXPECT_EQ(planner.path_quality_error({}), "empty_path");
 }
 
+TEST(ReturnTrail, GivesPlacesFurtherBackOnEachCall) {
+  ReturnTrail trail(1.0, 8);
+  // 0 .. 10 m, one place kept per metre.
+  for (int i = 0; i <= 100; ++i) {
+    trail.add(Pose2D{0.1 * i, 0.0, 0.0});
+  }
+  EXPECT_EQ(trail.size(), 8u);                                       // the oldest are let go
+  const Pose2D here{10.0, 0.0, 0.0};
+  const auto first = trail.back(here, 2.0);
+  ASSERT_TRUE(first);
+  EXPECT_NEAR(first->x, 8.0, 1e-6);
+  const auto second = trail.back({8.0, 0.0, 0.0}, 2.0);
+  ASSERT_TRUE(second);
+  EXPECT_NEAR(second->x, 6.0, 1e-6);
+  // Nothing far enough is left: no place, and the trail is used up.
+  EXPECT_FALSE(trail.back({3.0, 0.0, 0.0}, 5.0));
+  EXPECT_EQ(trail.size(), 0u);
+}
+
 TEST(MissionPlanner, ExploreCandidatesSweepNearestUnvisitedCellFirst) {
   PlannerParams p;
   p.home_radius_m = 4.0;

@@ -1,0 +1,70 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: PLN-01
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "The planner checks its whole configuration at construction and refuses one it cannot honour"
+  - id: PLN-02
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "The cost tiles are kept under a fixed ceiling: beyond it the tile farthest from the one being written is let go, and a cell never written reads unknown"
+  - id: PLN-03
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "On free ground the path is the straight line from start to goal, to within one cell, ends on the goal's cell, and its points are spaced as configured; a goal the rover cannot stand on is replaced by the nearest ground it can stand on within the goal tolerance, or refused"
+  - id: PLN-04
+    status: active
+    module: "M5"
+    origin: "roadmap-0.2 (LSN-03)"
+    text: "No point of a path lies nearer to a lethal cell than the clearance (the rover's circumscribed radius), so the padded footprint is clear at any heading; a gap narrower than twice the clearance is not used"
+  - id: PLN-05
+    status: active
+    module: "M5"
+    origin: "2026-12-29 seed-42 and seed-7 runs under Nav2"
+    text: "A start inside the clearance of a lethal cell is planned out of it by moves that keep at least the clearance the rover has where it stands, also between rocks on several sides; a path never enters the clearance band"
+  - id: PLN-06
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "Among paths that keep the clearance the planner prefers cheaper ground: it goes around costly cells when the detour costs less, and through them when it does not"
+  - id: PLN-07
+    status: active
+    module: "M5"
+    origin: "roadmap-0.2 (EXP-17)"
+    text: "Every outcome is reported with a code (start blocked, goal blocked, no path, too far, budget) and the path's length, cost, unknown share, nearest lethal cell and highest cell cost, judged on the map the path was planned on"
+  - id: PLN-08
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "Unknown cells are planned through at a price, or not at all when configured so"
+  - id: PLN-09
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "One call is bounded: an expansion budget, a window of bounded size, and no allocation after construction; a 40 m plan through a rock field takes under 100 ms"
+  - id: PLN-10
+    status: active
+    module: "M5"
+    origin: roadmap-0.2
+    text: "The planner node keeps the cost tiles it receives (map frame, tile kind), starts again on a new map epoch, and answers ComputePath with the path, its code and statistics and the map revision it was planned on; without a map it says so"
+  - id: PLN-11
+    status: active
+    module: "M5"
+    origin: "roadmap-0.2 (re-planning in the core, replacing the Python bridge)"
+    text: "NavigateTo drives to a goal in the map frame: the planner node plans from the rover's pose, hands the path to the path tracker, plans the rest of the way when a path ends short, and reports the goal reached when the tracker ends within reach of it; a new goal replaces the one being driven without stopping the rover"
+  - id: PLN-12
+    status: active
+    module: "M5"
+    origin: "roadmap-0.2 (incremental re-planning when cost changes or a correction arrives)"
+    text: "A path being followed is planned again when new lethal cost comes within the clearance of the path ahead of the rover, when a pose-graph correction moves the map under it, and at a slow period; not otherwise, and at most once per interval; the new path replaces the old one in the tracker without a cancel"
+  - id: PLN-13
+    status: active
+    module: "M5"
+    origin: "2026-12-29 rough world seed 411 (goals held for 240 s) and the user's direction to fail fast"
+    text: "NavigateTo ends with a code and the codes of the last plan and the last path: no path after a bounded number of retries, given up after two paths the tracker gave up, cancelled (the tracker is stopped), replaced, no pose, wrong frame"
