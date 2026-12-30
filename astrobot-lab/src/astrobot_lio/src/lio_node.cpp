@@ -189,8 +189,10 @@ public:
 
     odom_pub_ = create_publisher<nav_msgs::msg::Odometry>("odom", rclcpp::QoS(10));
     sweep_pub_ = create_publisher<RegisteredSweep>("registered_sweep", rclcpp::QoS(10));
+    // Kept for late joiners (transient local): a node that starts after the estimator still
+    // learns map <- odom, which only a new revision would otherwise tell it.
     correction_pub_ = create_publisher<KeyframeCorrection>(
-      "keyframe_correction", rclcpp::QoS(200).reliable());
+      "keyframe_correction", rclcpp::QoS(200).reliable().transient_local());
     status_pub_ = create_publisher<LioStatus>("status", rclcpp::QoS(10));
     if (publish_tf_) {tf_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);}
     imu_sub_ = create_subscription<sensor_msgs::msg::Imu>(

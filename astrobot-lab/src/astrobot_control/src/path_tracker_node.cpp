@@ -110,7 +110,7 @@ public:
       "groundmap/local", rclcpp::QoS(1),
       [this](const GroundGrid & msg) {on_grid(msg);});
     correction_sub_ = create_subscription<KeyframeCorrection>(
-      "lio/keyframe_correction", rclcpp::QoS(200).reliable(),
+      "lio/keyframe_correction", rclcpp::QoS(200).reliable().transient_local(),
       [this](const KeyframeCorrection & msg) {
         const Pose2 next{msg.map_from_odom.position.x, msg.map_from_odom.position.y,
           yaw_of(msg.map_from_odom.orientation)};

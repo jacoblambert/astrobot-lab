@@ -1,0 +1,24 @@
+# The system monitor (astrobot_supervisor): the key topics of the rover stack with the rate and
+# the longest silence each must keep, and the nodes that must be present. Rates and silences
+# are on the node's clock, which is the simulation clock in simulation. The monitor only
+# reports (system/health and the log); nothing subscribes to it or acts on it.
+# One entry per topic in each list; 0.0 = not checked.
+/**:
+  ros__parameters:
+    topics:
+      - imu_physics             # simulator, 60 Hz
+      - lidar_selected/points   # LiDAR sweeps, 10 Hz
+      - lio/odom                # SLAM odometry, one per sweep
+      - localization/status     # localization supervisor
+      - groundmap/local         # ground map window with cost, 2 Hz
+      - groundmap/status        # 1 Hz
+      - cmd_vel_nav             # path tracker, one per odometry
+      - cmd_vel                 # command mux output
+      - exploration/status      # mission node, one per 2 s cycle
+    min_rate_hz: [50.0, 8.0, 8.0, 0.0, 1.5, 0.0, 8.0, 8.0, 0.0]
+    max_silence_sec: [0.2, 0.5, 0.5, 1.0, 2.0, 3.0, 0.5, 0.5, 6.0]
+    nodes: [localization_supervisor, groundmap, planner, path_tracker, command_mux,
+            exploration_manager]
+    window_sec: 5.0
+    startup_grace_sec: 60.0
+    period_sec: 1.0

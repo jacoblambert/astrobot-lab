@@ -21,7 +21,7 @@ find_package(rclcpp_lifecycle REQUIRED)
 find_package(std_srvs REQUIRED)
 
 # The decisions: no ROS.
-add_library(${PROJECT_NAME} src/health_supervisor.cpp)
+add_library(${PROJECT_NAME} src/health_supervisor.cpp src/system_monitor.cpp)
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
@@ -36,10 +36,17 @@ ament_target_dependencies(supervisor_node_lib PUBLIC
   astrobot_interfaces diagnostic_msgs lifecycle_msgs rclcpp rclcpp_lifecycle std_srvs)
 add_executable(localization_supervisor src/supervisor_main.cpp)
 target_link_libraries(localization_supervisor supervisor_node_lib)
-install(TARGETS localization_supervisor DESTINATION lib/${PROJECT_NAME})
+# The general topic and node supervisor: an observer, nothing acts on it.
+add_library(system_monitor_node_lib src/system_monitor_node.cpp)
+target_link_libraries(system_monitor_node_lib PUBLIC ${PROJECT_NAME})
+ament_target_dependencies(system_monitor_node_lib PUBLIC diagnostic_msgs rclcpp)
+set_target_properties(system_monitor_node_lib PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_executable(system_monitor src/system_monitor_main.cpp)
+target_link_libraries(system_monitor system_monitor_node_lib)
+install(TARGETS localization_supervisor system_monitor DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
-install(TARGETS ${PROJECT_NAME} supervisor_node_lib EXPORT export_${PROJECT_NAME}
+install(TARGETS ${PROJECT_NAME} supervisor_node_lib system_monitor_node_lib EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
@@ -52,6 +59,11 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_health_supervisor test/test_health_supervisor.cpp)
   target_link_libraries(test_health_supervisor ${PROJECT_NAME})
+  find_package(rosgraph_msgs REQUIRED)
+  find_package(std_msgs REQUIRED)
+  ament_add_gtest(test_system_monitor test/test_system_monitor.cpp TIMEOUT 120)
+  target_link_libraries(test_system_monitor system_monitor_node_lib
+    ${rosgraph_msgs_TARGETS} ${std_msgs_TARGETS})
   find_package(astrobot_sim_lite REQUIRED)
   find_package(astrobot_testing REQUIRED)
   find_package(sensor_msgs REQUIRED)

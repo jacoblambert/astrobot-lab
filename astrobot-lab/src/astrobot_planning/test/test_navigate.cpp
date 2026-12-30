@@ -67,7 +67,7 @@ protected:
     tiles_ = harness_.publisher<GroundGrid>("groundmap/tiles", rclcpp::QoS(64));
     odom_ = harness_.publisher<nav_msgs::msg::Odometry>("lio/odom", rclcpp::QoS(10));
     correction_ = harness_.publisher<KeyframeCorrection>(
-      "lio/keyframe_correction", rclcpp::QoS(200).reliable());
+      "lio/keyframe_correction", rclcpp::QoS(200).reliable().transient_local());
     tracker_ = std::make_unique<astrobot_testing::FakeActionServer<FollowPath>>(
       harness_.node(), "follow_path");
     tracker_->set_auto_finish(false);

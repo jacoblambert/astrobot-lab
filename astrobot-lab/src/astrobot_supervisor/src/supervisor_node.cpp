@@ -75,6 +75,8 @@ public:
         out->success = true;
         out->message = "rebuilding";
       });
+    // On the wall clock on purpose: the status keeps coming, and the estimator's start-up is
+    // timed, while the simulation clock stands still (LOC-07); the decisions take both times.
     timer_ = create_wall_timer(std::chrono::milliseconds(20), [this] {tick();});
   }
 

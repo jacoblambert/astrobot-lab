@@ -12,8 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#pragma once
-#include <optional>
+#ifndef ASTROBOT_CONTROL__COMMAND_MUX_HPP_
+#define ASTROBOT_CONTROL__COMMAND_MUX_HPP_
+#include <optional>  // NOLINT(build/include_order): cpplint 0.11 takes it for a C header
+
 #include <string>
 
 namespace astrobot_control
@@ -80,3 +82,5 @@ private:
 };
 
 }  // namespace astrobot_control
+
+#endif  // ASTROBOT_CONTROL__COMMAND_MUX_HPP_

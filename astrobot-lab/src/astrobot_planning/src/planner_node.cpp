@@ -127,7 +127,7 @@ public:
         have_pose_ = true;
       });
     correction_sub_ = create_subscription<KeyframeCorrection>(
-      "lio/keyframe_correction", rclcpp::QoS(200).reliable(),
+      "lio/keyframe_correction", rclcpp::QoS(200).reliable().transient_local(),
       [this](const KeyframeCorrection & msg) {map_from_odom_ = point_of(msg.map_from_odom);});
     follow_client_ = rclcpp_action::create_client<FollowPath>(this, "follow_path");
     navigate_server_ = rclcpp_action::create_server<NavigateTo>(
@@ -140,7 +140,8 @@ public:
       },
       [](const std::shared_ptr<NavHandle>) {return rclcpp_action::CancelResponse::ACCEPT;},
       [this](const std::shared_ptr<NavHandle> handle) {on_navigate(handle);});
-    navigate_timer_ = create_wall_timer(std::chrono::milliseconds(100), [this] {navigate();});
+    navigate_timer_ = rclcpp::create_timer(
+      this, get_clock(), std::chrono::milliseconds(100), [this] {navigate();});
   }
 
 private:

@@ -47,6 +47,10 @@ install(TARGETS exploration_manager DESTINATION lib/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core ${PROJECT_NAME}_strategies exploration_node
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 
+# Space ROS lint suite, run by scripts/check_core.sh in the core image (the script chooses the
+# linters through AMENT_LINT_AUTO_EXCLUDE). Off by default: the dev image mixes two ament_lint
+# versions.
+option(ASTROBOT_SPACEROS_LINT "Run the Space ROS ament_lint_auto suite as tests" OFF)
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_mission_planner test/test_mission_planner.cpp)
@@ -55,6 +59,10 @@ if(BUILD_TESTING)
   target_link_libraries(test_exploration_node exploration_node)
   ament_target_dependencies(test_exploration_node rclcpp rclcpp_action astrobot_interfaces
     geometry_msgs nav_msgs std_msgs)
+  if(ASTROBOT_SPACEROS_LINT)
+    find_package(ament_lint_auto REQUIRED)
+    ament_lint_auto_find_test_dependencies()
+  endif()
 endif()
 
 ament_export_include_directories(include)

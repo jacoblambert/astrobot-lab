@@ -125,6 +125,27 @@ services:
     tty: true
     stdin_open: true
 
+  # The rover's own software in the Space ROS core image (no ROS 2 distribution packages):
+  # scripts/run_mission.sh --rover --core-image launches astrobot_rover from install-core here,
+  # the tree scripts/check_core.sh builds. Started on demand, not by `up` without a name.
+  astrobot-rover:
+    image: astrobot-core:latest
+    build:
+      context: .
+      dockerfile: docker/core.Dockerfile
+    container_name: astrobot-rover
+    profiles: [rover]
+    networks: [ros2]
+    ipc: host
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-177}
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///config/cyclonedds_config.xml
+    volumes:
+      - ./:/workspace/astrobot-lab:rw
+      - ./config:/config:ro
+    command: ["sleep", "infinity"]
+
 networks:
   ros2:
     driver: bridge

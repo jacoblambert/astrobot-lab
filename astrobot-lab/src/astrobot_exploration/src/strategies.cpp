@@ -15,9 +15,11 @@
 //
 // Built-in mission strategies: explore_radius (coverage of a disc around home), sample_return
 // (find a resource sample above a threshold) and teleop_click (operator goals).
-#include <pluginlib/class_list_macros.hpp>
+#include <string>
+#include <vector>
 
 #include "astrobot_exploration/mission_strategy.hpp"
+#include "pluginlib/class_list_macros.hpp"
 
 namespace astrobot_exploration
 {
@@ -25,7 +27,8 @@ namespace astrobot_exploration
 // Visit coverage cells of mission_cell_size_m inside home_radius_m until coverage_goal_fraction
 // of them are visited. Goals: the nearest unvisited reachable cell (0.5 m distance buckets, score
 // breaks ties), so the rover sweeps outward; frontiers when no coverage cell is reachable.
-class ExploreRadius : public MissionStrategy {
+class ExploreRadius : public MissionStrategy
+{
 public:
   void initialize(rclcpp::Node & node) override
   {
@@ -48,7 +51,8 @@ private:
 // Point-sensed resource search, three tiers: follow the sensed gradient toward the unseen peak;
 // else expand from the best sensed point; else systematic coverage until something is sensed.
 // Complete (and return home) at the first sample >= sample_success_threshold.
-class SampleReturn : public MissionStrategy {
+class SampleReturn : public MissionStrategy
+{
 public:
   void initialize(rclcpp::Node & node) override
   {
@@ -78,7 +82,8 @@ private:
 };
 
 // Operator goals only (Ops console click -> teleop/goal); never returns home on its own.
-class TeleopClick : public MissionStrategy {
+class TeleopClick : public MissionStrategy
+{
 public:
   void initialize(rclcpp::Node &) override {}
   bool autonomous() const override {return false;}

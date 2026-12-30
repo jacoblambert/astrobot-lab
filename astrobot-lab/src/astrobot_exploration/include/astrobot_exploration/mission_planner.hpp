@@ -12,11 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#pragma once
+#ifndef ASTROBOT_EXPLORATION__MISSION_PLANNER_HPP_
+#define ASTROBOT_EXPLORATION__MISSION_PLANNER_HPP_
+#include <optional>  // NOLINT(build/include_order): cpplint 0.11 takes it for a C header
+
 #include <cmath>
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -121,7 +123,8 @@ struct MissionGrid
 
 // Map-side state and goal-selection machinery shared by all mission strategies. ROS-free;
 // times are mission (simulation) seconds.
-class MissionPlanner {
+class MissionPlanner
+{
 public:
   explicit MissionPlanner(PlannerParams params = {})
   : p_(params) {}
@@ -229,6 +232,36 @@ private:
   std::vector<Memory> blacklist_, precheck_rejects_, recent_goals_;
 };
 
+// The ground map's cost tiles pasted on a fixed grid of the map frame, centred on its origin,
+// and read as the classes the mission plans on: -1 unknown, 0 ground, 20 costly ground,
+// 100 obstacle. Ground the rover's body stood on counts as ground while it is still unknown
+// (the LiDAR does not see under the rover). EXP-19.
+class GroundMosaic
+{
+public:
+  GroundMosaic(double half_extent, double resolution, double body_radius, int costly_from = 50);
+
+  /// One tile: corner of cell (0, 0), size in cells, cost per cell (0..99, 100 lethal, 255
+  /// unknown), row-major. False when part of it falls outside the mosaic or the size is wrong.
+  bool paste(
+    double origin_x, double origin_y, int width, int height, const uint8_t * cost,
+    size_t cells);
+  void stand(double x, double y);
+  /// True when a tile or a stand changed the mosaic since the last classes().
+  bool changed() const {return changed_;}
+  GridMap classes();
+
+  int cells() const {return cells_;}
+  double resolution() const {return resolution_;}
+
+private:
+  int cells_;
+  double resolution_, origin_, body_radius_;
+  int costly_from_;
+  bool changed_{false};
+  std::vector<uint8_t> cost_, stood_;
+};
+
 // Places the rover has stood, oldest first: ground it is known to have driven. A return home
 // that fails is retried by way of one of them (EXP-18).
 class ReturnTrail
@@ -277,3 +310,5 @@ std::vector<Candidate> sample_return_candidates(
   int * resource_candidates = nullptr);
 
 }  // namespace astrobot_exploration
+
+#endif  // ASTROBOT_EXPLORATION__MISSION_PLANNER_HPP_

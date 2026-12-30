@@ -107,3 +107,15 @@ requirements:
     origin: "2026-12-30 rough seed 411: return home failed 7.9 m out after five plans in 8 s"
     text: "A return home that ends away from home is retried, a configured number of times, by way of a place the rover stood on its way out, each retry reaching further back; only then does the mission fail"
     test: "Scripted navigator: first home goal refused, then a leg 2 m back and home succeed; with nothing ever reached, three legs then failed"
+  - id: EXP-19
+    status: active
+    module: "M7"
+    origin: "0.2 stage C: no Python between the ground map and the mission"
+    text: "The mission reads the ground map's cost tiles itself: pasted on a fixed grid of the map frame and read as unknown, ground, costly ground and obstacle; unknown ground the body stood on reads as ground; a tile beyond the grid is clipped and reported"
+    test: "One tile with free, costly, lethal and unknown cells; a stand on the unknown cell; tiles half and wholly outside"
+  - id: EXP-20
+    status: active
+    module: "M7, M8"
+    origin: "0.2 stage D: the core launch has no 0.1 adapter"
+    text: "The mission takes the rover's pose in the map from the estimator's own topics: the base in the odometry frame composed with map <- odom of the last keyframe correction"
+    test: "Scripted navigator, odometry frame 1 m off the map: the mission runs on tiles, odometry and corrections alone and its home is the map's"

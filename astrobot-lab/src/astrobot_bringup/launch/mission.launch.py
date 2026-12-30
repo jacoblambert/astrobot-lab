@@ -59,9 +59,7 @@ def generate_launch_description():
             'default_nav_through_poses_bt_xml':
                 share('behavior_trees', 'navigate_through_poses.xml'),
         })
-    mux_params = RewrittenYaml(
-        source_file=share('config', 'command_mux.yaml'), root_key=ns, convert_types=True,
-        param_rewrites={})
+    mux_params = share('config', 'command_mux.yaml')
 
     glim = IfCondition(PythonExpression(["'", LaunchConfiguration('slam'), "' == 'glim'"]))
     lio = IfCondition(PythonExpression(["'", LaunchConfiguration('slam'), "' == 'lio'"]))
@@ -149,6 +147,11 @@ def generate_launch_description():
         Node(
             package='astrobot_planning', executable='planner', output='screen',
             condition=nav_core, parameters=[sim_time]),
+        # Watches the key topics and nodes of the core stack and reports what is late or
+        # missing on system/health and in the log. An observer: nothing acts on it.
+        Node(
+            package='astrobot_supervisor', executable='system_monitor', output='screen',
+            condition=nav_core, parameters=[LaunchConfiguration('monitor_config'), sim_time]),
         Node(
             package='astrobot_control', executable='path_tracker', output='screen',
             condition=nav_core, parameters=[LaunchConfiguration('robot_config'), sim_time]),
@@ -189,6 +192,13 @@ def generate_launch_description():
             {**sim_time, 'dropout_prob': as_float('rtk_dropout_prob'),
              'occlusion_period_s': as_float('rtk_occlusion_period_s'),
              'occlusion_duration_s': as_float('rtk_occlusion_duration_s')}])
+    # terrain:=groundmap: the mission reads the ground map's cost tiles itself (no adapter
+    # between them); otherwise the 0.1 terrain's exploration map.
+    mission_map = {
+        'map_source': PythonExpression([
+            "'ground_tiles' if '", LaunchConfiguration('terrain'),
+            "' == 'groundmap' else 'occupancy'"]),
+        'mosaic_half_extent_m': as_float('mosaic_half_extent_m')}
     mission = GroupAction([
         PushRosNamespace(ns),
         Node(
@@ -202,7 +212,7 @@ def generate_launch_description():
             package='astrobot_exploration', executable='exploration_manager',
             name='exploration_manager', output='screen',
             condition=IfCondition(LaunchConfiguration('start_mission')),
-            parameters=[LaunchConfiguration('mission_params'), sim_time]),
+            parameters=[LaunchConfiguration('mission_params'), sim_time, mission_map]),
     ])
     mission_params = PathJoinSubstitution([
         FindPackageShare('astrobot_exploration'), 'config',
@@ -224,6 +234,8 @@ def generate_launch_description():
             'slam', default_value='glim',
             description='glim (0.1: GLIM with RTK) | lio (0.2: astrobot_lio, no RTK)'),
         DeclareLaunchArgument('lio_config', default_value=share('config', 'lio.yaml')),
+        DeclareLaunchArgument(
+            'monitor_config', default_value=share('config', 'system_monitor.yaml')),
         DeclareLaunchArgument(
             'groundmap', default_value='false',
             description='true: run the 0.2 ground map beside the 0.1 terrain (slam:=lio)'),

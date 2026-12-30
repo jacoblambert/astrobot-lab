@@ -69,3 +69,13 @@ requirements:
     module: "M3"
     origin: roadmap-0.2
     text: "FAULTED is left only by the operator's reset, which builds a new estimator and a new map and counts as a new epoch; reports of the estimator being replaced are ignored"
+  - id: SUP-03
+    status: active
+    module: "M3"
+    origin: "user, 2026-12-30"
+    text: "The system monitor tells, for every watched topic, ok, slow (under its rate over a full window), silent (a gap over its limit) and never heard (after a start-up grace) apart, and starts again when the clock jumps back; a watch with nothing to check is refused"
+  - id: SUP-04
+    status: active
+    module: "M3"
+    origin: "user, 2026-12-30"
+    text: "The system monitor node judges rates and silences on the node's clock (the simulation clock in simulation), hears topics without reading them, reports watched nodes missing from the graph, and publishes system/health; nothing in the system subscribes to it or acts on it"

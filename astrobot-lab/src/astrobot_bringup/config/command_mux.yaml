@@ -1,4 +1,5 @@
-command_mux:
+# Passed to the command mux alone, so the wildcard reaches it in any namespace.
+/**:
   ros__parameters:
     use_sim_time: true
     default_mode: auto

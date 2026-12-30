@@ -52,6 +52,10 @@ install(TARGETS command_mux path_tracker DESTINATION lib/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core ${PROJECT_NAME}_tracker command_mux_node path_tracker_node
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 
+# Space ROS lint suite, run by scripts/check_core.sh in the core image (the script chooses the
+# linters through AMENT_LINT_AUTO_EXCLUDE). Off by default: the dev image mixes two ament_lint
+# versions.
+option(ASTROBOT_SPACEROS_LINT "Run the Space ROS ament_lint_auto suite as tests" OFF)
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_command_mux test/test_command_mux.cpp)
@@ -72,6 +76,10 @@ if(BUILD_TESTING)
     astrobot_testing::astrobot_testing)
   ament_target_dependencies(test_path_tracker_node
     rclcpp rclcpp_action astrobot_interfaces geometry_msgs nav_msgs)
+  if(ASTROBOT_SPACEROS_LINT)
+    find_package(ament_lint_auto REQUIRED)
+    ament_lint_auto_find_test_dependencies()
+  endif()
 endif()
 
 ament_package()

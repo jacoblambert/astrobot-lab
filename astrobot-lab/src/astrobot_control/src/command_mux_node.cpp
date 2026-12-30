@@ -18,15 +18,14 @@
 #include <memory>
 #include <string>
 
-#include <astrobot_interfaces/msg/localization_status.hpp>
-#include <diagnostic_msgs/msg/diagnostic_array.hpp>
-#include <geometry_msgs/msg/twist.hpp>
-#include <rclcpp/rclcpp.hpp>
-#include <rclcpp_components/register_node_macro.hpp>
-#include <std_msgs/msg/bool.hpp>
-#include <std_msgs/msg/string.hpp>
-
 #include "astrobot_control/command_mux.hpp"
+#include "astrobot_interfaces/msg/localization_status.hpp"
+#include "diagnostic_msgs/msg/diagnostic_array.hpp"
+#include "geometry_msgs/msg/twist.hpp"
+#include "rclcpp/rclcpp.hpp"
+#include "rclcpp_components/register_node_macro.hpp"
+#include "std_msgs/msg/bool.hpp"
+#include "std_msgs/msg/string.hpp"
 
 namespace astrobot_control
 {
@@ -89,15 +88,17 @@ public:
       [this](const astrobot_interfaces::msg::LocalizationStatus & m) {
         mux_.localization(m.motion_permitted, seconds());
       });
-    loop_ = create_wall_timer(
-      std::chrono::duration<double>(1.0 / std::max(rate, 1.0)), [this] {
+    // Both timers run on the node's clock (the simulation clock in simulation).
+    loop_ = rclcpp::create_timer(
+      this, get_clock(), std::chrono::duration<double>(1.0 / std::max(rate, 1.0)), [this] {
         const Command out = mux_.step(seconds());
         geometry_msgs::msg::Twist twist;
         twist.linear.x = out.linear;
         twist.angular.z = out.angular;
         cmd_pub_->publish(twist);
       });
-    status_timer_ = create_wall_timer(std::chrono::seconds(1), [this] {publish_status();});
+    status_timer_ = rclcpp::create_timer(
+      this, get_clock(), std::chrono::seconds(1), [this] {publish_status();});
     RCLCPP_INFO(get_logger(), "command mux ready: mode=%s", mux_.mode().c_str());
   }
 

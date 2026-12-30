@@ -17,8 +17,13 @@
 #include <algorithm>
 #include <deque>
 #include <limits>
+#include <map>
 #include <numeric>
+#include <set>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace astrobot_exploration
 {
@@ -36,38 +41,38 @@ std::vector<double> distance_transform(const Mask & input, int width, int height
     d[i] = input[i] ? kInf : 0.0;
   }
   auto pass = [](std::vector<double> & f) {
-      const int n = static_cast<int>(f.size());
-      std::vector<double> out(n);
-      std::vector<int> v(n);
-      std::vector<double> z(n + 1);
-      int k = 0;
-      v[0] = 0;
-      z[0] = -kInf;
-      z[1] = kInf;
-      for (int q = 1; q < n; ++q) {
-        if (f[q] == kInf) {continue;}
-        if (f[v[k]] == kInf) {
-          v[k] = q;
-          continue;
-        }
-        double s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
-        while (s <= z[k]) {
-          --k;
-          s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
-        }
-        ++k;
+    const int n = static_cast<int>(f.size());
+    std::vector<double> out(n);
+    std::vector<int> v(n);
+    std::vector<double> z(n + 1);
+    int k = 0;
+    v[0] = 0;
+    z[0] = -kInf;
+    z[1] = kInf;
+    for (int q = 1; q < n; ++q) {
+      if (f[q] == kInf) {continue;}
+      if (f[v[k]] == kInf) {
         v[k] = q;
-        z[k] = s;
-        z[k + 1] = kInf;
+        continue;
       }
-      if (f[v[0]] == kInf) {return;}
-      k = 0;
-      for (int q = 0; q < n; ++q) {
-        while (z[k + 1] < q) {++k;}
-        out[q] = (q - v[k]) * static_cast<double>(q - v[k]) + f[v[k]];
+      double s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
+      while (s <= z[k]) {
+        --k;
+        s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2.0 * q - 2.0 * v[k]);
       }
-      f.swap(out);
-    };
+      ++k;
+      v[k] = q;
+      z[k] = s;
+      z[k + 1] = kInf;
+    }
+    if (f[v[0]] == kInf) {return;}
+    k = 0;
+    for (int q = 0; q < n; ++q) {
+      while (z[k + 1] < q) {++k;}
+      out[q] = (q - v[k]) * static_cast<double>(q - v[k]) + f[v[k]];
+    }
+    f.swap(out);
+  };
   std::vector<double> line;
   for (int c = 0; c < width; ++c) {
     line.assign(height, 0);
@@ -80,8 +85,9 @@ std::vector<double> distance_transform(const Mask & input, int width, int height
     }
   }
   for (int r = 0; r < height; ++r) {
-    line.assign(d.begin() + static_cast<ptrdiff_t>(r) * width,
-          d.begin() + static_cast<ptrdiff_t>(r + 1) * width);
+    line.assign(
+      d.begin() + static_cast<ptrdiff_t>(r) * width,
+      d.begin() + static_cast<ptrdiff_t>(r + 1) * width);
     pass(line);
     std::copy(line.begin(), line.end(), d.begin() + static_cast<ptrdiff_t>(r) * width);
   }
@@ -95,7 +101,8 @@ double hypot2(double a, double b) {return std::hypot(a, b);}
 
 void sort_by_score(std::vector<Candidate> & c)
 {
-  std::stable_sort(c.begin(), c.end(),
+  std::stable_sort(
+    c.begin(), c.end(),
     [](const Candidate & a, const Candidate & b) {
       return a.total_score > b.total_score;
     });
@@ -114,6 +121,74 @@ std::optional<Cell> GridMap::cell(double x, double y) const
 std::pair<double, double> GridMap::world(int row, int col) const
 {
   return {origin_x + (col + 0.5) * resolution, origin_y + (row + 0.5) * resolution};
+}
+
+GroundMosaic::GroundMosaic(
+  double half_extent, double resolution, double body_radius, int costly_from)
+: cells_(static_cast<int>(std::lround(2.0 * half_extent / resolution))), resolution_(resolution),
+  origin_(-half_extent), body_radius_(body_radius), costly_from_(costly_from),
+  cost_(static_cast<size_t>(cells_) * cells_, 255), stood_(cost_.size(), 0)
+{
+}
+
+bool GroundMosaic::paste(
+  double origin_x, double origin_y, int width, int height, const uint8_t * cost, size_t cells)
+{
+  if (width <= 0 || height <= 0 || cells != static_cast<size_t>(width) * height) {return false;}
+  const int column = static_cast<int>(std::lround((origin_x - origin_) / resolution_));
+  const int row = static_cast<int>(std::lround((origin_y - origin_) / resolution_));
+  const int r0 = std::max(row, 0), c0 = std::max(column, 0);
+  const int r1 = std::min(row + height, cells_), c1 = std::min(column + width, cells_);
+  if (r1 <= r0 || c1 <= c0) {return false;}
+  for (int r = r0; r < r1; ++r) {
+    for (int c = c0; c < c1; ++c) {
+      cost_[static_cast<size_t>(r) * cells_ + c] =
+        cost[static_cast<size_t>(r - row) * width + (c - column)];
+    }
+  }
+  changed_ = true;
+  return r1 - r0 == height && c1 - c0 == width;
+}
+
+void GroundMosaic::stand(double x, double y)
+{
+  const int column = static_cast<int>(std::floor((x - origin_) / resolution_));
+  const int row = static_cast<int>(std::floor((y - origin_) / resolution_));
+  const int n = static_cast<int>(std::ceil(body_radius_ / resolution_));
+  for (int r = std::max(row - n, 0); r < std::min(row + n + 1, cells_); ++r) {
+    for (int c = std::max(column - n, 0); c < std::min(column + n + 1, cells_); ++c) {
+      const double cx = origin_ + (c + 0.5) * resolution_;
+      const double cy = origin_ + (r + 0.5) * resolution_;
+      uint8_t & stood = stood_[static_cast<size_t>(r) * cells_ + c];
+      if (stood == 0 && std::hypot(cx - x, cy - y) <= body_radius_) {
+        stood = 1;
+        changed_ = true;
+      }
+    }
+  }
+}
+
+GridMap GroundMosaic::classes()
+{
+  GridMap out;
+  out.width = out.height = cells_;
+  out.resolution = resolution_;
+  out.origin_x = out.origin_y = origin_;
+  out.data.resize(cost_.size());
+  for (size_t i = 0; i < cost_.size(); ++i) {
+    const uint8_t cost = cost_[i];
+    int16_t value = 0;
+    if (cost == 255) {
+      value = stood_[i] != 0 ? 0 : -1;
+    } else if (cost >= 100) {
+      value = 100;
+    } else if (cost >= costly_from_) {
+      value = 20;
+    }
+    out.data[i] = value;
+  }
+  changed_ = false;
+  return out;
 }
 
 std::vector<int> clearance_components(
@@ -200,7 +275,8 @@ Mask component_near(
     for (const auto & [nr, nc] : {Cell{row + 1, col}, Cell{row - 1, col}, Cell{row, col + 1},
         Cell{row, col - 1}})
     {
-      if (nr >= 0 && nc >= 0 && nr < height && nc < width && known_free[idx(nr,
+      if (nr >= 0 && nc >= 0 && nr < height && nc < width && known_free[idx(
+          nr,
           nc)] && !seen.count({nr, nc}))
       {
         seen.insert({nr, nc});
@@ -268,22 +344,25 @@ Mask MissionPlanner::reachable_free()
 {
   const Mask free = known_free();
   if (!labels_valid_) {
-    labels_ = clearance_components(free, map_->width, map_->height, map_->resolution,
-        p_.goal_clearance_radius_m);
+    labels_ = clearance_components(
+      free, map_->width, map_->height, map_->resolution,
+      p_.goal_clearance_radius_m);
     labels_valid_ = true;
   }
   const int steps = static_cast<int>(std::ceil(p_.reachable_seed_distance_m / map_->resolution));
   Mask reachable =
-    component_near(labels_, free, map_->width, map_->height,
-      pose_ ? map_->cell(pose_->x, pose_->y) : std::nullopt, steps);
+    component_near(
+    labels_, free, map_->width, map_->height,
+    pose_ ? map_->cell(pose_->x, pose_->y) : std::nullopt, steps);
   reachable_cells_ = static_cast<int>(std::count(reachable.begin(), reachable.end(), 1));
   return reachable;
 }
 
 int MissionPlanner::clearance_radius_cells() const
 {
-  return std::max(p_.goal_clearance_cells,
-      static_cast<int>(std::ceil(p_.goal_clearance_radius_m / map_->resolution)));
+  return std::max(
+    p_.goal_clearance_cells,
+    static_cast<int>(std::ceil(p_.goal_clearance_radius_m / map_->resolution)));
 }
 
 bool MissionPlanner::near_unsafe(int row, int col) const
@@ -358,13 +437,15 @@ std::optional<Cell> MissionPlanner::staged_goal_cell(double x, double y, const M
 void MissionPlanner::prune(double now)
 {
   auto drop = [now](std::vector<Memory> & memory, double timeout) {
-      if (timeout <= 0) {return;}
-      memory.erase(std::remove_if(memory.begin(), memory.end(),
+    if (timeout <= 0) {return;}
+    memory.erase(
+      std::remove_if(
+        memory.begin(), memory.end(),
         [&](const Memory & m) {
           return now - m.stamp > timeout;
         }),
-                 memory.end());
-    };
+      memory.end());
+  };
   drop(blacklist_, p_.blacklist_timeout_sec);
   drop(precheck_rejects_, p_.precheck_reject_timeout_sec);
 }
@@ -384,9 +465,11 @@ bool MissionPlanner::blacklisted(double x, double y, double now)
 void MissionPlanner::blacklist(const Pose2D & pose, double now)
 {
   const double keep = std::max(p_.blacklist_radius_m * 0.5, 1e-3);
-  blacklist_.erase(std::remove_if(blacklist_.begin(), blacklist_.end(),
-    [&](const Memory & m) {return !(hypot2(pose.x - m.x, pose.y - m.y) > keep);}),
-                   blacklist_.end());
+  blacklist_.erase(
+    std::remove_if(
+      blacklist_.begin(), blacklist_.end(),
+      [&](const Memory & m) {return !(hypot2(pose.x - m.x, pose.y - m.y) > keep);}),
+    blacklist_.end());
   blacklist_.push_back({pose.x, pose.y, now});
 }
 
@@ -403,9 +486,11 @@ void MissionPlanner::remember_goal(double x, double y, double now)
 bool MissionPlanner::worth_sending(double x, double y, double distance, double now)
 {
   if (distance < p_.min_goal_distance_m) {return false;}
-  recent_goals_.erase(std::remove_if(recent_goals_.begin(), recent_goals_.end(),
-    [&](const Memory & m) {return now - m.stamp > p_.recent_goal_timeout_sec;}),
-                      recent_goals_.end());
+  recent_goals_.erase(
+    std::remove_if(
+      recent_goals_.begin(), recent_goals_.end(),
+      [&](const Memory & m) {return now - m.stamp > p_.recent_goal_timeout_sec;}),
+    recent_goals_.end());
   for (const auto & m : recent_goals_) {
     if (hypot2(x - m.x, y - m.y) <= p_.recent_goal_radius_m) {return false;}
   }
@@ -431,7 +516,8 @@ Mask MissionPlanner::inside_home_radius() const
   for (int r = 0; r < map_->height; ++r) {
     for (int c = 0; c < map_->width; ++c) {
       const auto [x, y] = map_->world(r, c);
-      inside[index(r,
+      inside[index(
+          r,
           c)] = (x - home_->x) * (x - home_->x) + (y - home_->y) * (y - home_->y) <=
         p_.home_radius_m * p_.home_radius_m;
     }
@@ -466,7 +552,8 @@ std::vector<std::vector<Cell>> MissionPlanner::clusters(const Mask & mask, int m
       if (static_cast<int>(out.size()) >= max_clusters) {break;}
     }
   }
-  std::stable_sort(out.begin(), out.end(),
+  std::stable_sort(
+    out.begin(), out.end(),
     [](const auto & a, const auto & b) {
       return a.size() > b.size();
     });
@@ -492,11 +579,12 @@ std::optional<Cell> MissionPlanner::nearest_free_goal_cell(
   }
   if (candidates.empty()) {return std::nullopt;}
   const double cr = sr / cluster.size(), cc = sc / cluster.size();
-  return *std::min_element(candidates.begin(), candidates.end(),
-           [&](const Cell & a, const Cell & b) {
-             return (a.first - cr) * (a.first - cr) + (a.second - cc) * (a.second - cc) <
-                    (b.first - cr) * (b.first - cr) + (b.second - cc) * (b.second - cc);
-  });
+  return *std::min_element(
+    candidates.begin(), candidates.end(),
+    [&](const Cell & a, const Cell & b) {
+      return (a.first - cr) * (a.first - cr) + (a.second - cc) * (a.second - cc) <
+             (b.first - cr) * (b.first - cr) + (b.second - cc) * (b.second - cc);
+    });
 }
 
 bool MissionPlanner::finalize_goal(
@@ -564,10 +652,12 @@ std::vector<Candidate> MissionPlanner::frontier_candidates(
       p_.distance_weight * distance - p_.over_distance_weight * over - p_.terrain_weight * terrain -
       p_.home_penalty_weight * home_distance;
     if (commit && gradient) {
-      total += p_.resource_gradient_commit_weight * bias * std::min(distance,
-          p_.max_goal_distance_m);
+      total += p_.resource_gradient_commit_weight * bias * std::min(
+        distance,
+        p_.max_goal_distance_m);
     }
-    out.push_back({x, y, info, resource, terrain, distance, total,
+    out.push_back(
+      {x, y, info, resource, terrain, distance, total,
         static_cast<int>(cluster.size())});
   }
   return out;
@@ -608,8 +698,9 @@ void MissionPlanner::update_mission_grid(const Mask & reachable)
   const double size = p_.mission_cell_size_m, res = map_->resolution;
   MissionGrid grid;
   grid.cell_size = size;
-  grid.width = grid.height = std::max(1,
-      static_cast<int>(std::ceil(2.0 * p_.home_radius_m / size)));
+  grid.width = grid.height = std::max(
+    1,
+    static_cast<int>(std::ceil(2.0 * p_.home_radius_m / size)));
   grid.origin_x = home_->x - 0.5 * grid.width * size;
   grid.origin_y = home_->y - 0.5 * grid.height * size;
   grid.data.assign(static_cast<size_t>(grid.width) * grid.height, -1);
@@ -622,11 +713,13 @@ void MissionPlanner::update_mission_grid(const Mask & reachable)
       if (hypot2(cx - home_->x, cy - home_->y) > p_.home_radius_m) {continue;}
       ++s.total_cells;
       const int c0 = std::max(0, static_cast<int>(std::floor((x0 - map_->origin_x) / res)));
-      const int c1 = std::min(map_->width,
-          static_cast<int>(std::ceil((x1 - map_->origin_x) / res)));
+      const int c1 = std::min(
+        map_->width,
+        static_cast<int>(std::ceil((x1 - map_->origin_x) / res)));
       const int r0 = std::max(0, static_cast<int>(std::floor((y0 - map_->origin_y) / res)));
-      const int r1 = std::min(map_->height,
-          static_cast<int>(std::ceil((y1 - map_->origin_y) / res)));
+      const int r1 = std::min(
+        map_->height,
+        static_cast<int>(std::ceil((y1 - map_->origin_y) / res)));
       if (r0 >= r1 || c0 >= c1) {continue;}
       int known = 0;
       bool any_reachable = false;
@@ -670,11 +763,13 @@ std::optional<Cell> MissionPlanner::safe_free_cell_in_mission_cell(
   const double x0 = home_->x - 0.5 * width * size + mission_col * size;
   const double y0 = home_->y - 0.5 * width * size + mission_row * size;
   const int c0 = std::max(0, static_cast<int>(std::floor((x0 - map_->origin_x) / res)));
-  const int c1 = std::min(map_->width,
-      static_cast<int>(std::ceil((x0 + size - map_->origin_x) / res)));
+  const int c1 = std::min(
+    map_->width,
+    static_cast<int>(std::ceil((x0 + size - map_->origin_x) / res)));
   const int r0 = std::max(0, static_cast<int>(std::floor((y0 - map_->origin_y) / res)));
-  const int r1 = std::min(map_->height,
-      static_cast<int>(std::ceil((y0 + size - map_->origin_y) / res)));
+  const int r1 = std::min(
+    map_->height,
+    static_cast<int>(std::ceil((y0 + size - map_->origin_y) / res)));
   if (r0 >= r1 || c0 >= c1) {return std::nullopt;}
   const double cx = x0 + 0.5 * size, cy = y0 + 0.5 * size;
   auto target = map_->cell(cx, cy);
@@ -708,8 +803,9 @@ std::vector<Candidate> MissionPlanner::mission_candidates(
   std::vector<Candidate> out;
   if (!grid_ || !pose_) {return out;}
   const auto & g = *grid_;
-  const int search_radius = std::max(2,
-      static_cast<int>(std::ceil(p_.mission_cell_size_m / map_->resolution)));
+  const int search_radius = std::max(
+    2,
+    static_cast<int>(std::ceil(p_.mission_cell_size_m / map_->resolution)));
   for (int row = 0; row < g.height; ++row) {
     for (int col = 0; col < g.width; ++col) {
       const int16_t value = g.data[static_cast<size_t>(row) * g.width + col];
@@ -743,10 +839,11 @@ std::vector<Candidate> MissionPlanner::mission_candidates(
   if (nearest_first) {
     // Greedy nearest-unvisited sweep (0.5 m distance buckets, score breaks ties): a contiguous
     // outward lawnmower instead of jumping to the highest score anywhere in the radius.
-    std::stable_sort(out.begin(), out.end(), [](const Candidate & a, const Candidate & b) {
+    std::stable_sort(
+      out.begin(), out.end(), [](const Candidate & a, const Candidate & b) {
         const double ba = std::nearbyint(a.distance / 0.5), bb = std::nearbyint(b.distance / 0.5);
         return ba != bb ? ba<bb : a.total_score> b.total_score;
-    });
+      });
   } else {
     sort_by_score(out);
   }
@@ -794,8 +891,9 @@ bool MissionPlanner::has_sensed_resource() const
 std::optional<std::pair<double, double>> MissionPlanner::resource_gradient() const
 {
   if (!map_ || !pose_ || resources_.empty()) {return std::nullopt;}
-  const int radius = std::max(2,
-      static_cast<int>(std::ceil(p_.resource_gradient_radius_m / map_->resolution)));
+  const int radius = std::max(
+    2,
+    static_cast<int>(std::ceil(p_.resource_gradient_radius_m / map_->resolution)));
   const auto cell = map_->cell(pose_->x, pose_->y);
   if (!cell) {return std::nullopt;}
   std::vector<double> rows, cols, vals;
@@ -850,8 +948,9 @@ std::optional<Candidate> MissionPlanner::upgradient_goal(
 {
   if (!pose_ || !map_) {return std::nullopt;}
   const auto staged =
-    staged_goal_cell(pose_->x + g.first * p_.max_goal_distance_m,
-      pose_->y + g.second * p_.max_goal_distance_m, reachable);
+    staged_goal_cell(
+    pose_->x + g.first * p_.max_goal_distance_m,
+    pose_->y + g.second * p_.max_goal_distance_m, reachable);
   if (!staged) {return std::nullopt;}
   const auto [row, col] = *staged;
   const auto [x, y] = map_->world(row, col);
@@ -892,7 +991,8 @@ std::vector<Candidate> MissionPlanner::resource_exploitation_candidates(
   }
   if (finite.empty()) {return out;}
   const size_t top = std::min<size_t>(p_.max_resource_candidates, finite.size());
-  std::stable_sort(finite.begin(), finite.end(),
+  std::stable_sort(
+    finite.begin(), finite.end(),
     [&](size_t a, size_t b) {
       return combined[a] > combined[b];
     });
@@ -907,7 +1007,8 @@ std::vector<Candidate> MissionPlanner::resource_exploitation_candidates(
     std::optional<Candidate> best;
     for (int r = std::max(0, sr - radius); r < std::min(map_->height, sr + radius + 1); ++r) {
       for (int c = std::max(0, sc - radius); c < std::min(map_->width, sc + radius + 1); ++c) {
-        if (occupied.count({r, c}) || !reachable[index(r, c)] || !inside[index(r,
+        if (occupied.count({r, c}) || !reachable[index(r, c)] || !inside[index(
+            r,
             c)] || known_any[index(r, c)]) {continue;}
         if (near_unsafe(r, c)) {continue;}
         const double step = std::hypot(r - sr, c - sc);
@@ -965,8 +1066,9 @@ std::string MissionPlanner::path_quality_error(
 {
   if (!map_) {return "";}
   if (path.empty()) {return "empty_path";}
-  const int radius = std::max(0,
-      static_cast<int>(std::ceil(p_.precheck_corridor_radius_m / map_->resolution)));
+  const int radius = std::max(
+    0,
+    static_cast<int>(std::ceil(p_.precheck_corridor_radius_m / map_->resolution)));
   std::set<Cell> cells;
   for (const auto & [x, y] : path) {
     const auto cell = map_->cell(x, y);
@@ -995,8 +1097,9 @@ std::string MissionPlanner::path_quality_error(
   const double unknown_fraction = static_cast<double>(unknown) / cells.size();
   // Distance-scaled unknown tolerance: exploration must enter unknown, so near goals are
   // permissive (the rover maps as it drives the short hop) and far goals strict.
-  const double goal_distance = std::hypot(path.back().first - path.front().first,
-      path.back().second - path.front().second);
+  const double goal_distance = std::hypot(
+    path.back().first - path.front().first,
+    path.back().second - path.front().second);
   const double near_d = p_.precheck_unknown_near_dist_m;
   const double far_d = std::max(p_.precheck_unknown_far_dist_m, near_d + 1e-3);
   double tolerance = p_.precheck_max_unknown_fraction;
@@ -1009,8 +1112,9 @@ std::string MissionPlanner::path_quality_error(
   }
   char text[96];
   if (unknown_fraction > tolerance) {
-    std::snprintf(text, sizeof(text), "path_unknown_fraction_%.2f_tol%.2f_d%.1f", unknown_fraction,
-        tolerance, goal_distance);
+    std::snprintf(
+      text, sizeof(text), "path_unknown_fraction_%.2f_tol%.2f_d%.1f", unknown_fraction,
+      tolerance, goal_distance);
     return text;
   }
   if (!known) {return "path_all_unknown";}
@@ -1031,8 +1135,9 @@ Pose2D MissionPlanner::home_goal(bool * moved) const
   const auto cell = map_->cell(home.x, home.y);
   if (!cell) {return home;}
   const double res = map_->resolution;
-  const int reach = static_cast<int>(std::ceil((p_.home_approach_radius_m +
-    p_.home_approach_clearance_m) / res)) + 1;
+  const int reach = static_cast<int>(std::ceil(
+      (p_.home_approach_radius_m +
+      p_.home_approach_clearance_m) / res)) + 1;
   const int r0 = std::max(0, cell->first - reach), c0 = std::max(0, cell->second - reach);
   const int r1 = std::min(map_->height, cell->first + reach + 1),
     c1 = std::min(map_->width, cell->second + reach + 1);
