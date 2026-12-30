@@ -38,7 +38,7 @@ fi
 # Camera toggle: the camera (RGB+depth, two RTX-raytraced streams) is unused by SLAM/nav
 # and a major GPU load. When disabled (default), stop the camera/depth ROS streams via a
 # very high frameSkipCount. NOTE: we keep the _mono_depth_imu USD because it is the ONLY
-# robot asset that carries the IMU (the camera-free vlp16 USD has no IMU, which GLIM needs).
+# robot asset that carries the IMU (the camera-free vlp16 USD has no IMU, which the SLAM needs).
 CAMERA_RAW="${OMNILRS_CAMERA_ENABLED:-false}"
 CAMERA_DISABLE=""
 case "${CAMERA_RAW,,}" in
@@ -124,6 +124,12 @@ if [[ -n "${ENVIRONMENT_SEED}" ]]; then
     exit 2
   fi
   ARGS+=("++environment.seed=${ENVIRONMENT_SEED}")
+fi
+
+# Capture only: extra Hydra overrides, space separated (e.g. another ground material for a video).
+if [[ -n "${OMNILRS_EXTRA_ARGS:-}" ]]; then
+  read -r -a EXTRA_ARGS <<< "${OMNILRS_EXTRA_ARGS}"
+  ARGS+=("${EXTRA_ARGS[@]}")
 fi
 
 # NVML/nvidia-smi can succeed while CUDA initialization fails (e.g. error 999).

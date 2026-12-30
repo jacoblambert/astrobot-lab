@@ -2,7 +2,7 @@
 # workspace container (astrobot-dev). scripts/run_mission.sh drives both; by hand:
 #   docker compose up -d astrobot-dev                      # builds the workspace on first start
 #   OMNILRS_ENVIRONMENT_SEED=42 docker compose up -d --no-deps astrobot-sim
-#   docker compose exec astrobot-dev bash -lc "ros2 launch astrobot_bringup mission.launch.py mission:=explore_radius"
+#   docker compose exec astrobot-dev bash -lc "ros2 launch astrobot_rover rover.launch.py mission:=explore_radius"
 # Tear the sim down with `docker compose stop astrobot-sim && docker compose rm -f astrobot-sim`.
 # Simulator image: docker/build_omnilrs_base.sh (docker/sim62.Dockerfile).
 services:
@@ -38,7 +38,7 @@ services:
       - OMNILRS_ROCKS_ENABLED=true
       - OMNILRS_HEADLESS=${OMNILRS_HEADLESS:-true}
       - OMNILRS_DISABLE_VIEWPORT_UPDATES=true
-      # Navigation stream: selected LiDAR (native chunks + GLIM points), physical IMU, no drive.
+      # Navigation stream: selected LiDAR (native chunks and sweeps), physical IMU, no drive.
       # (The research capture modes, OMNILRS_TERRAIN_* and OMNILRS_NATURAL_HOLDOUT, default off.)
       - OMNILRS_SELECTED_NAV=true
       - OMNILRS_SELECTED_LIDAR=true
@@ -59,6 +59,8 @@ services:
       # Capture only: headless render cameras for videos (demo_camera.py); empty = off.
       - OMNILRS_DEMO_CAMS=${OMNILRS_DEMO_CAMS:-}
       - OMNILRS_DEMO_CAMS_DIR=${OMNILRS_DEMO_CAMS_DIR:-}
+      - OMNILRS_EXTRA_ARGS=${OMNILRS_EXTRA_ARGS:-}
+      - OMNILRS_RENDER_SETTINGS=${OMNILRS_RENDER_SETTINGS:-}
       # Ground truth for evaluation only; MUST NOT publish TF (SLAM owns map->odom).
       - OMNILRS_GT_TF_ENABLED=false
       - OMNILRS_GT_MAP_ENABLED=true
@@ -109,7 +111,6 @@ services:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=all
       - ASTROBOT_AUTO_BUILD=${ASTROBOT_AUTO_BUILD:-true}
-      - ASTROBOT_BUILD_SOURCE_GLIM=${ASTROBOT_BUILD_SOURCE_GLIM:-false}
     ports:
       # 8080 = Ops console backend, 8765 = foxglove_bridge. Bound on all interfaces so other
       # machines can reach them; the console has no authentication (sim/demo use only).

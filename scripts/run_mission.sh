@@ -1,21 +1,19 @@
 #!/bin/bash
-# Run one Astrobot mission in simulation: lunar yard (seed) -> localization, terrain, Nav2 and the
-# mission manager in astrobot-dev -> optional ground-truth scoring and Ops console. Ctrl-C (or the
-# end of a scored run) tears the simulator down (stop + rm); astrobot-dev keeps running.
+# Run one Astrobot mission in simulation: lunar yard (seed) -> the rover (astrobot_rover
+# rover.launch.py: SLAM, ground map, planner, path tracker, command mux, supervisors, mission)
+# with the scorer's and console's helpers beside it (astrobot_bringup sim_tooling.launch.py) ->
+# optional ground-truth scoring and Ops console. Ctrl-C (or the end of a scored run) tears the
+# simulator down (stop + rm); astrobot-dev keeps running.
 #
 # Usage: scripts/run_mission.sh <seed> <explore_radius|sample_return|teleop_click> [--eval] [--console] [--camera]
-#        [<launch_arg>:=<value> ...]
+#        [--core-image] [<launch_arg>:=<value> ...]
 #   --eval     GT verdict (coverage / sample / home) and rock contacts; ends when the eval does.
 #   --console  Ops console backend; then: cd ui/astrobot-console && npm run dev
 #   --camera   render the front camera for the console (extra Isaac load; never with --eval gates).
-#   --rover    the 0.2 rover alone (astrobot_rover rover.launch.py: no Nav2, GLIM or 0.1 terrain)
-#              with the scorer's helpers beside it (astrobot_bringup sim_tooling.launch.py);
-#              launch arguments then go to rover.launch.py.
-#   --core-image  with --rover: run the rover in the Space ROS core image (container
-#              astrobot-rover, the install-core tree of scripts/check_core.sh) instead of
-#              astrobot-dev. The helpers and the scorer stay in astrobot-dev.
-#   name:=value  passed to mission.launch.py, e.g. the RTK fault injection
-#              rtk_occlusion_period_s:=300 rtk_occlusion_duration_s:=10
+#   --core-image  run the rover in the Space ROS core image (container astrobot-rover, the
+#              install-core tree of scripts/check_core.sh) instead of astrobot-dev. The helpers
+#              and the scorer stay in astrobot-dev.
+#   name:=value  passed to rover.launch.py.
 # Outputs: runs/<stamp>-seed<seed>-<mission>/ (mission.log, eval.json, contacts.json, result.json,
 #          sim/ with the scene geometry).
 # NOTE: no `set -u` (ROS setup scripts reference unbound variables).
@@ -24,13 +22,13 @@ cd "$(dirname "$0")/.." || exit 2
 
 SEED="${1:?usage: $0 <seed> <mission> [--eval] [--console] [--camera]}"
 MISSION="${2:?usage: $0 <seed> <mission> [--eval] [--console] [--camera]}"
-EVAL=0; CONSOLE=0; CAMERA=false; ROVER=0; CORE_IMAGE=0; LAUNCH_ARGS=""
+EVAL=0; CONSOLE=0; CAMERA=false; CORE_IMAGE=0; LAUNCH_ARGS=""
 for flag in "${@:3}"; do
   case "$flag" in
     --eval) EVAL=1 ;;
     --console) CONSOLE=1 ;;
     --camera) CAMERA=true ;;
-    --rover) ROVER=1 ;;
+    --rover) ;;   # accepted for older commands: the rover launch is the only one
     --core-image) CORE_IMAGE=1 ;;
     *:=*) LAUNCH_ARGS="$LAUNCH_ARGS $flag" ;;
     *) echo "unknown flag $flag" >&2; exit 2 ;;
@@ -108,19 +106,15 @@ fi
 echo "[mission $MISSION seed$SEED] launch"
 # The LiDAR the simulator was started with decides which driver the stack runs.
 LAUNCH_ARGS="$LAUNCH_ARGS lidar:=${OMNILRS_NAV_LIDAR:-physx}"
-if [ "$ROVER" = 1 ]; then
-  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup sim_tooling.launch.py > $RUN/tooling.log 2>&1"
-  if [ "$CORE_IMAGE" = 1 ]; then
-    [ -f astrobot-lab/install-core/astrobot_rover/share/astrobot_rover/launch/rover.launch.py ] \
-      || { echo "ABORT: no install-core tree (run scripts/check_core.sh fast)" >&2; exit 2; }
-    "${COMPOSE[@]}" --profile rover up -d --no-deps astrobot-rover >/dev/null \
-      || { echo "ABORT: rover container failed" >&2; exit 2; }
-    docker exec -d astrobot-rover bash -c "source /opt/ros/spaceros/setup.bash && source $WS/astrobot-lab/install-core/setup.bash && cd $WS && ros2 launch astrobot_rover rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
-  else
-    docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_rover rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
-  fi
+docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup sim_tooling.launch.py > $RUN/tooling.log 2>&1"
+if [ "$CORE_IMAGE" = 1 ]; then
+  [ -f astrobot-lab/install-core/astrobot_rover/share/astrobot_rover/launch/rover.launch.py ] \
+    || { echo "ABORT: no install-core tree (run scripts/check_core.sh fast)" >&2; exit 2; }
+  "${COMPOSE[@]}" --profile rover up -d --no-deps astrobot-rover >/dev/null \
+    || { echo "ABORT: rover container failed" >&2; exit 2; }
+  docker exec -d astrobot-rover bash -c "source /opt/ros/spaceros/setup.bash && source $WS/astrobot-lab/install-core/setup.bash && cd $WS && ros2 launch astrobot_rover rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
 else
-  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup mission.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
+  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_rover rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
 fi
 
 if [ "$CONSOLE" = 1 ]; then

@@ -1,4 +1,4 @@
-# astrobot_lio and its supervisor on the simulated rover (mission.launch.py slam:=lio).
+# astrobot_lio and its supervisor on the simulated rover (rover.launch.py).
 # The wildcard matters: the supervisor hosts the estimator node ("lio") in its own process, and
 # both take their parameters from this file.
 /**:

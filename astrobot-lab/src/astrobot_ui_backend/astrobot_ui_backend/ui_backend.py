@@ -100,7 +100,7 @@ def pose_msg_to_dict(msg: PoseStamped) -> dict[str, float]:
 
 
 # GLIM's slam/pose_corrected is the IMU sensor pose: offset and pi-rotated from base_link
-# (astrobot_bringup/config/robot.yaml, and the map_to_odom_tf node in mission.launch.py).
+# (astrobot_rover/config/robot.yaml, and the map_to_odom_tf node in sim_tooling.launch.py).
 # Converting at ingestion keeps the displayed rover pose and trajectory in base_link/map coordinates.
 IMU_BASE_X = 0.264
 IMU_BASE_Y = 0.017

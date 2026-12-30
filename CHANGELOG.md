@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+The rover's software rebuilt as a Space ROS core: C++ packages that build on the Space ROS
+underlay alone, with no Nav2, GLIM or position fixes.
+
+- `astrobot_lio`: LiDAR-inertial SLAM with a keyframe pose graph and loop closure; no absolute fixes.
+- `astrobot_groundmap`: ground map of keyframe-anchored elevation patches that follows pose-graph
+  corrections, with a cost layer (rocks lethal from 7 cm, slope cost).
+- `astrobot_planning`, `astrobot_control`: planner and path tracker on the ground map's cost.
+- `astrobot_supervisor`: localization supervisor and a general topic supervisor, on the ROS clock.
+- `astrobot_rover`: one launch of core nodes only; it runs from the Space ROS core image
+  (`scripts/run_mission.sh --core-image`).
+- Simulator on OmniLRS v4 / Isaac Sim 6.2; RTX LiDAR through `rtx_lidar_driver`; a rough world
+  with rocks from 3 cm.
+- Checks: `scripts/check_core.sh` (Space ROS lint suite; cppcheck, clang-tidy and Cobra enforced).
+- Removed: the GLIM supervisor and extensions, the 0.1 terrain package, the Nav2 configuration and
+  bridge, the GLIM submodules.
+
 ## 0.1.0 (2026-12-26)
 
 First release: lunar-rover autonomy in simulation (OmniLRS / Isaac Sim, ROS 2 Jazzy on a Space ROS

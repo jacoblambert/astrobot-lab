@@ -33,7 +33,7 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     sim_time = {'use_sim_time': LaunchConfiguration('use_sim_time')}
-    lio_config = PathJoinSubstitution([FindPackageShare('astrobot_bringup'), 'config', 'lio.yaml'])
+    lio_config = PathJoinSubstitution([FindPackageShare('astrobot_rover'), 'config', 'lio.yaml'])
     tooling = GroupAction([
         PushRosNamespace(LaunchConfiguration('robot_namespace')),
         Node(

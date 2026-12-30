@@ -23,8 +23,7 @@ if [ ! -f /etc/ros_setup.sh ]; then
   exec docker exec astrobot-dev bash -lc "cd /workspace/astrobot-lab && scripts/check.sh $MODE"
 fi
 REPO=$PWD
-CORE_CPP=(astrobot_terrain astrobot_localization astrobot_glim_extensions astrobot_control
-  astrobot_exploration)
+CORE_CPP=(astrobot_localization astrobot_control astrobot_exploration)
 CORE=(astrobot_interfaces "${CORE_CPP[@]}" astrobot_bringup astrobot_rover)
 # 0.2 packages: built and tested here, linted by scripts/check_core.sh (Space ROS suite).
 NEW=(astrobot_sim_lite astrobot_testing astrobot_lio astrobot_supervisor astrobot_lidar_driver
@@ -32,8 +31,8 @@ NEW=(astrobot_sim_lite astrobot_testing astrobot_lio astrobot_supervisor astrobo
 TOOLING=(astrobot_sim astrobot_eval astrobot_ui_backend)
 # Minimum number of unit tests that must run per package. Raise a number when tests are added;
 # 0 records that a package has none yet.
-MIN_TESTS=(astrobot_interfaces:4 astrobot_terrain:16 astrobot_localization:21
-  astrobot_glim_extensions:2 astrobot_control:20 astrobot_exploration:14 astrobot_bringup:0 astrobot_rover:0
+MIN_TESTS=(astrobot_interfaces:4 astrobot_localization:1
+  astrobot_control:20 astrobot_exploration:14 astrobot_bringup:0 astrobot_rover:0
   astrobot_sim:8 astrobot_eval:12 astrobot_ui_backend:9 astrobot_sim_lite:26
   astrobot_testing:6 astrobot_lio:53
   astrobot_supervisor:19 astrobot_lidar_driver:4 astrobot_groundmap:30 astrobot_planning:9)

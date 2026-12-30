@@ -36,7 +36,6 @@ setup(
             "synthetic_rtk = astrobot_sim.synthetic_rtk:main",
             "gt_diagnostics = astrobot_sim.diagnostics:main",
             "groundmap_nav2_adapter = astrobot_sim.groundmap_nav2_adapter:main",
-            "core_nav_bridge = astrobot_sim.core_nav_bridge:main",
         ],
     },
 )

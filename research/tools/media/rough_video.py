@@ -54,8 +54,9 @@ class Cams:
         img = cv2.imread(os.path.join(self.folder, f'{self.n[i]:06d}.jpg'))
         if img is None:
             return np.zeros((size[1], size[0], 3), np.uint8)
-        # The render is dark (low sun): lift the shadows for the video.
-        img = (255.0 * (img / 255.0) ** 0.6).astype(np.uint8)
+        # Tone for the video: the gravel ground renders dark (0.6 lifts its shadows); the
+        # regolith ground is bright (VIDEO_GAMMA=1.2 holds its highlights).
+        img = (255.0 * (img / 255.0) ** float(os.getenv('VIDEO_GAMMA', '0.6'))).astype(np.uint8)
         return cv2.resize(img, size, interpolation=cv2.INTER_AREA)
 
 
