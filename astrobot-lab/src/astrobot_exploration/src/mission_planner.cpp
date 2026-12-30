@@ -1109,6 +1109,8 @@ std::string MissionPlanner::path_quality_error(
     const double t = (goal_distance - near_d) / (far_d - near_d);
     tolerance = p_.precheck_unknown_near_fraction + t *
       (p_.precheck_max_unknown_fraction - p_.precheck_unknown_near_fraction);
+  } else {
+    // Otherwise there is nothing to do.
   }
   char text[96];
   if (unknown_fraction > tolerance) {

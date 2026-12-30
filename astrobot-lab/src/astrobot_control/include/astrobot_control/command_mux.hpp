@@ -45,7 +45,7 @@ struct MuxConfig
 class CommandMux
 {
 public:
-  explicit CommandMux(MuxConfig config = {})
+  explicit CommandMux(const MuxConfig & config = {})
   : config_(config) {}
   static bool valid_mode(const std::string & mode);
   void set_mode(const std::string & mode);

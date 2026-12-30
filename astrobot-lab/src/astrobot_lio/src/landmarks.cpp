@@ -68,6 +68,8 @@ Rocks extract_rocks(
       lowest.emplace(key, index);
     } else if (p.z() < points[found->second].z()) {
       found->second = index;
+    } else {
+      // Otherwise there is nothing to do.
     }
   }
   // Ground under a point: the plane through the lowest points of the cells around it, fitted

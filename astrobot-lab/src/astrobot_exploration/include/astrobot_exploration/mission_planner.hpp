@@ -126,7 +126,7 @@ struct MissionGrid
 class MissionPlanner
 {
 public:
-  explicit MissionPlanner(PlannerParams params = {})
+  explicit MissionPlanner(const PlannerParams & params = {})
   : p_(params) {}
   PlannerParams & params() {return p_;}
   const PlannerParams & params() const {return p_;}

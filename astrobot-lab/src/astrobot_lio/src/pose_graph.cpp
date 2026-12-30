@@ -211,6 +211,8 @@ int PoseGraph::linearize(
         b.block<3, 3>(0, 0) = r_t;
         break;
       }
+    default:
+      break;   // every value is handled above
   }
   *residual = f.sqrt_information * r;
   if (ja != nullptr) {*ja = f.sqrt_information * a;}

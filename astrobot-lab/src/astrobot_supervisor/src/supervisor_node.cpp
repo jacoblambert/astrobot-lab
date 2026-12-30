@@ -57,9 +57,9 @@ class SupervisorNode : public rclcpp::Node, public Effects
 public:
   SupervisorNode(const rclcpp::NodeOptions & options, EstimatorHost::Factory estimator)
   : Node("localization_supervisor", options), core_(configuration(), *this),
+    status_pub_(create_publisher<LocalizationStatus>("localization/status", 10)),
     host_(std::move(estimator))
   {
-    status_pub_ = create_publisher<LocalizationStatus>("localization/status", 10);
     lio_sub_ = create_subscription<LioStatus>(
       "lio/status", 10, [this](const LioStatus & m) {on_estimator(m);});
     terrain_sub_ = create_subscription<DiagnosticStatus>(
@@ -75,9 +75,9 @@ public:
         out->success = true;
         out->message = "rebuilding";
       });
-    // On the wall clock on purpose: the status keeps coming, and the estimator's start-up is
-    // timed, while the simulation clock stands still (LOC-07); the decisions take both times.
-    timer_ = create_wall_timer(std::chrono::milliseconds(20), [this] {tick();});
+    // On the ROS clock, as every timer of the rover: no step while the clock stands still.
+    timer_ = rclcpp::create_timer(
+      this, get_clock(), std::chrono::milliseconds(20), [this] {tick();});
   }
 
   void start_estimator(uint64_t id, bool rebuild) override {host_.start(id, rebuild);}
@@ -102,7 +102,6 @@ private:
     c.degenerate_time = declare_parameter("degenerate_time", c.degenerate_time);
     c.restart_budget = static_cast<int>(declare_parameter("restart_budget", c.restart_budget));
     c.restart_window = declare_parameter("restart_window", c.restart_window);
-    c.clock_pause = declare_parameter("clock_pause", c.clock_pause);
     return c;
   }
 
@@ -128,9 +127,7 @@ private:
     while (const auto result = host_.poll()) {
       core_.estimator_started(result->id, result->ok, result->reason);
     }
-    const Report & report = core_.tick(
-      now_s(), 1e-9 * static_cast<double>(
-        steady_.now().nanoseconds()));
+    const Report & report = core_.tick(now_s());
     LocalizationStatus msg;
     msg.header.stamp = now();
     msg.header.frame_id = "map";
@@ -145,7 +142,6 @@ private:
   }
 
   HealthSupervisor core_;
-  rclcpp::Clock steady_{RCL_STEADY_TIME};
   builtin_interfaces::msg::Time last_pose_stamp_;
   rclcpp::Publisher<LocalizationStatus>::SharedPtr status_pub_;
   rclcpp::Subscription<LioStatus>::SharedPtr lio_sub_;

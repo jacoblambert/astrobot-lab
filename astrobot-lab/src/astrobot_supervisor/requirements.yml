@@ -28,7 +28,7 @@ requirements:
     module: "M3"
     origin: audit-0.1
     text: "Terminal FAULTED from causes that are not localization faults (costmap services late, goal still active, low real-time factor); 30 s wall timeout mixed with sim-time dwell"
-    test: "No sensor data, a terrain fault, or a paused clock for 61 s: no FAULTED, no restart budget used; an estimator start may take any wall time while the clock stands"
+    test: "No sensor data, a terrain fault, for 61 s: no FAULTED, no restart budget used; motion is held until the clock arrives. The supervisor is stepped on the ROS clock only (decision 2026-12-30: no wall-clock pause detection)"
   - id: LOC-06
     status: active
     module: "M3"
@@ -40,7 +40,7 @@ requirements:
     module: "M3"
     origin: audit-0.1
     text: "`stop_child` blocks the executor for up to 2 s; exit status discarded"
-    test: "An operator reset brings up a new estimator on its own thread: localization/status keeps arriving (gaps under 0.2 s) throughout"
+    test: "An operator reset brings up a new estimator on its own thread: the reset is answered at once and localization/status keeps arriving while the ROS clock runs (gaps under 0.2 s)"
   - id: LOC-08
     status: active
     module: "M3, M4"

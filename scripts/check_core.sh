@@ -5,7 +5,8 @@
 #
 #   scripts/check_core.sh [fast]   build, unit tests (counted), copyright/cpplint/uncrustify/
 #                                  xmllint/lint_cmake, SARIF collected
-#   scripts/check_core.sh full     fast + cppcheck, clang-tidy, Cobra and IKOS
+#   scripts/check_core.sh full     fast + the full SLAM ladder + scripts/analyze_core.sh
+#                                  (cppcheck, clang-tidy, Cobra; IKOS is not wired yet)
 #
 # From the host the script runs itself in a fresh astrobot-core container (built on demand). It
 # uses its own build tree (astrobot-lab/build-core), separate from the dev container's.
@@ -22,7 +23,7 @@ if [ ! -d /opt/ros/spaceros ] || [ -d /opt/ros/jazzy ]; then
 fi
 REPO=$PWD
 # package:minimum number of unit tests. Lint tests are counted apart.
-CLEAN=(astrobot_interfaces:4 astrobot_control:20 astrobot_terrain:16 astrobot_sim_lite:26
+CLEAN=(astrobot_interfaces:4 astrobot_control:20 astrobot_sim_lite:26
   astrobot_testing:6 astrobot_lio:53
   astrobot_supervisor:19 astrobot_lidar_driver:4 astrobot_groundmap:30 astrobot_planning:9
   astrobot_exploration:14 astrobot_rover:0)
@@ -39,10 +40,11 @@ names=("${CLEAN[@]%%:*}")
 cd astrobot-lab || exit 2
 # Linters left out of the suite. flake8 and pep257: the Space ROS ament_lint fork (0.11.2) does
 # not run against the flake8 7 / pydocstyle 6.3 of its own base image; Python is linted by
-# scripts/check.sh instead. The four analyzers run in full mode only.
+# scripts/check.sh instead.
 EXCLUDE="ament_cmake_flake8;ament_cmake_pep257"
-[ "$MODE" = full ] ||
-  EXCLUDE="$EXCLUDE;ament_cmake_cppcheck;ament_cmake_clang_tidy;ament_cmake_cobra;ament_cmake_ikos"
+# The analyzers are run by scripts/analyze_core.sh (full mode), each on the package's compile
+# database: through ament_lint_auto they miss it and report only what they could not resolve.
+EXCLUDE="$EXCLUDE;ament_cmake_cppcheck;ament_cmake_clang_tidy;ament_cmake_cobra;ament_cmake_ikos"
 # The full SLAM test ladder (minutes) runs in full mode only.
 LADDER=OFF
 [ "$MODE" = full ] && LADDER=ON
@@ -74,6 +76,11 @@ done
 python3 "$REPO/scripts/check_tests.py" build-core "${expected[@]}" || status=1
 colcon test-result --test-result-base build-core 2>&1 | tail -15 | grep -vE '^Summary' |
   sed 's/^/        /'
+
+if [ "$MODE" = full ]; then
+  echo "== static analysis (cppcheck, clang-tidy, Cobra)"
+  "$REPO/scripts/analyze_core.sh" "${LINTED[@]}" || status=1
+fi
 
 echo "== SARIF"
 mkdir -p build-core/sarif

@@ -81,6 +81,8 @@ public:
         } else if (mode != mux_.mode()) {
           mux_.set_mode(mode);
           RCLCPP_INFO(get_logger(), "control mode -> %s", mode.c_str());
+        } else {
+          // The mode stands as it is.
         }
       });
     localization_sub_ = create_subscription<astrobot_interfaces::msg::LocalizationStatus>(

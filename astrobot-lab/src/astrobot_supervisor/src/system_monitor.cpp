@@ -28,6 +28,8 @@ const char * name(WatchState state)
     case WatchState::kSlow: return "slow";
     case WatchState::kSilent: return "silent";
     case WatchState::kNever: return "never heard";
+    default:
+      break;   // every value is handled above
   }
   return "unknown";
 }
@@ -90,6 +92,8 @@ bool SystemMonitor::evaluate(double now)
         state = WatchState::kSilent;
       } else if (w.min_rate > 0.0 && c.rated && r.rate < w.min_rate) {
         state = WatchState::kSlow;
+      } else {
+        // Otherwise there is nothing to do.
       }
     }
     changed = changed || state != r.state;

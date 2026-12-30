@@ -230,11 +230,15 @@ std::optional<RayHit> World::cast(
         exit = std::min(exit, ((bx + 1) * block_size - p.x()) / direction.x());
       } else if (direction.x() < -1e-12) {
         exit = std::min(exit, (bx * block_size - p.x()) / direction.x());
+      } else {
+        // Otherwise there is nothing to do.
       }
       if (direction.y() > 1e-12) {
         exit = std::min(exit, ((by + 1) * block_size - p.y()) / direction.y());
       } else if (direction.y() < -1e-12) {
         exit = std::min(exit, (by * block_size - p.y()) / direction.y());
+      } else {
+        // Otherwise there is nothing to do.
       }
       const double top = block_max_[static_cast<size_t>(by) * bx_ + bx];
       const double z_exit = p.z() + exit * direction.z();

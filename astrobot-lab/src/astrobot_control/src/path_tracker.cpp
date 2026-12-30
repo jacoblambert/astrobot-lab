@@ -251,8 +251,9 @@ TrackState PathTracker::step(const Pose2 & pose, const LocalCost & grid, Twist2 
   // room. Without this the least motion scores best and the rover stands for good (seed 411,
   // rough world, 2026-12-29).
   const auto turn_is_clear = [&](double angle) {
-    for (double a = 0.1; a < std::abs(angle); a += 0.1) {
-      const Pose2 turned{pose.x, pose.y, pose.yaw + std::copysign(a, angle)};
+    const int steps = static_cast<int>(std::ceil(std::abs(angle) / 0.1)) - 1;
+    for (int i = 1; i <= steps; ++i) {
+      const Pose2 turned{pose.x, pose.y, pose.yaw + std::copysign(0.1 * i, angle)};
       if (under(turned, grid, false).lethal > now.lethal) {return false;}
     }
     return true;

@@ -408,6 +408,8 @@ void Odometry::update_velocity(double t, SweepResult * result)
       }
     } else if (!(sigma > 0.0)) {
       continue;
+    } else {
+      // Otherwise there is nothing to do.
     }
     Eigen::Matrix<double, 3, kStateDim> h = Eigen::Matrix<double, 3, kStateDim>::Zero();
     h.block<3, 3>(0, kRot) = base_from_imu * hat(body);

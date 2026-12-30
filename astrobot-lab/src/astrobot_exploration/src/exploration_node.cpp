@@ -398,6 +398,8 @@ private:
         clear_active_goal();
       } else if (pending_check_) {
         resume_ = Resume{pending_pose_, pending_kind_, pending_candidate_};
+      } else {
+        // Otherwise there is nothing to do.
       }
       pending_check_ = false;
       ++generation_;
@@ -468,6 +470,8 @@ private:
       reason = "busy";
     } else if (!m.header.frame_id.empty() && m.header.frame_id != frame_id_) {
       reason = "unsupported_frame:" + m.header.frame_id;
+    } else {
+      // Otherwise there is nothing to do.
     }
     if (!reason.empty()) {
       event("teleop_goal_rejected", {{"kind", "teleop_goal"}, {"reason", reason}}, pose);
@@ -491,6 +495,8 @@ private:
         pending_return_ = "budget_exhausted";
       } else if (const auto reason = strategy_->urgent_return(context)) {
         pending_return_ = *reason;
+      } else {
+        // Otherwise there is nothing to do.
       }
       if (pending_return_) {
         resume_.reset();
@@ -769,12 +775,14 @@ private:
           finished_ = true;
         } else if (!retry_return()) {
           mission_failed("return_failed");
+        } else {
+          // Otherwise there is nothing to do.
         }
       }
     } else {
-      if (cancel_reason == "replan" || cancel_reason == "localization_hold" ||
-        cancel_reason == "mission_return")
-      {
+      const bool preempted = cancel_reason == "replan" || cancel_reason == "localization_hold" ||
+        cancel_reason == "mission_return";
+      if (preempted) {
         // Deliberate preemption, not a failure: no count, no blacklist; the next cycle reselects.
         event("goal_preempted_done", {{"kind", kind}}, pose);
         clear_active_goal();
@@ -805,6 +813,8 @@ private:
           event("return_home_close_enough", {{"kind", "return_home"}, {"home_dist", d}});
         } else if (!retry_return()) {
           mission_failed("return_failed");
+        } else {
+          // Otherwise there is nothing to do.
         }
       }
     }
@@ -882,15 +892,17 @@ private:
         if (r.code != ComputePath::Response::OK || r.path.poses.empty()) {
           return reject_pending("planner_code_" + std::to_string(r.code));
         }
-        if (auto error = planner_.goal_quality_error(pending_pose_); !error.empty()) {
-          return reject_pending(error);
+        const std::string goal_error = planner_.goal_quality_error(pending_pose_);
+        if (!goal_error.empty()) {
+          return reject_pending(goal_error);
         }
         std::vector<std::pair<double, double>> path;
         for (const auto & p : r.path.poses) {
           path.push_back({p.pose.position.x, p.pose.position.y});
         }
-        if (auto error = planner_.path_quality_error(path); !error.empty()) {
-          return reject_pending(error);
+        const std::string path_error = planner_.path_quality_error(path);
+        if (!path_error.empty()) {
+          return reject_pending(path_error);
         }
         pending_check_ = false;
         const auto pose = pending_pose_;

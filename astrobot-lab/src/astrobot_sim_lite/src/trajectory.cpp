@@ -125,6 +125,8 @@ PlanarPath plan_path(
       case Segment::Kind::STOP:
         duration = segment.duration;
         break;
+      default:
+        break;   // every value is handled above
     }
     if (segment.kind != Segment::Kind::STOP) {
       if (total < 0.0) {throw std::invalid_argument("negative segment length");}
@@ -132,6 +134,8 @@ PlanarPath plan_path(
     }
     const double x0 = x, y0 = y, yaw0 = yaw;
     double t = dt - carry;
+    // The sample times accumulate as a simulated clock does; an index would change them.
+    // NOLINTNEXTLINE  clang-tidy: a floating-point loop counter
     for (; t <= duration + 1e-12; t += dt) {
       double unused;
       const double s =
@@ -156,6 +160,8 @@ PlanarPath plan_path(
           break;
         case Segment::Kind::STOP:
           break;
+        default:
+          break;   // every value is handled above
       }
       push(x, y, yaw, travelled + moved);
     }
@@ -179,6 +185,8 @@ PlanarPath plan_path(
         break;
       case Segment::Kind::STOP:
         break;
+      default:
+        break;   // every value is handled above
     }
     carry = duration - (t - dt);
   }

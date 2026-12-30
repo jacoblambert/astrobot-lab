@@ -188,13 +188,29 @@ public:
       const size_t before = lio->size();
       points_pub_->publish(cloud_of(sweep, blind ? 3 : sweep.size()));
       if (!harness.spin_until([&] {return lio->size() > before;}, 5s)) {return false;}
-      harness.set_time(kTimeBase + sweep.t_end);
+      // Ahead of the sensor stamps by what a test ran the clock on while the rover stood.
+      harness.set_time(kTimeBase + waited_ + sweep.t_end);
       harness.spin_for(25ms);   // one supervision step at least
     }
     return true;
   }
 
+  /// Let the clock run, at about real time, until the condition holds.
+  template<typename Condition>
+  bool run_clock_until(Condition condition, std::chrono::milliseconds timeout)
+  {
+    const auto end = std::chrono::steady_clock::now() + timeout;
+    while (std::chrono::steady_clock::now() < end) {
+      if (condition()) {return true;}
+      waited_ += 0.02;
+      harness.set_time(harness.time() + 0.02);
+      harness.spin_for(15ms);
+    }
+    return condition();
+  }
+
   double duration() const {return lidar_->sweeps(*trajectory_) * 0.1;}
+  double waited_{0.0};
 
   astrobot_testing::Harness harness;
   std::shared_ptr<rclcpp::Node> node;
@@ -371,7 +387,7 @@ TEST_F(SupervisorNodeTest, TerrainFaultResetAndTeardown)
   fault.message = "tile_capacity";
   rover.terrain_pub->publish(fault);
   ASSERT_TRUE(
-    rover.harness.spin_until(
+    rover.run_clock_until(
       [&] {return rover.status->last().reason == "terrain:tile_capacity";}, 2s));
   EXPECT_FALSE(rover.status->last().motion_permitted);
   EXPECT_EQ(rover.status->last().state, LocalizationStatus::DEGRADED);
@@ -381,12 +397,13 @@ TEST_F(SupervisorNodeTest, TerrainFaultResetAndTeardown)
   ASSERT_TRUE(rover.drive(11.5));
   EXPECT_EQ(rover.status->last().state, LocalizationStatus::HEALTHY);
 
-  // The operator's reset: a new estimator. The status keeps coming while it is brought up.
-  std::vector<std::chrono::steady_clock::time_point> arrivals;
+  // The operator's reset: a new estimator. The reset is answered at once and the status keeps
+  // coming, on the ROS clock, while it is brought up.
+  std::vector<double> arrivals;
   auto watch = rover.harness.node().create_subscription<LocalizationStatus>(
     "localization/status", 100, [&](const LocalizationStatus & m) {
       if (m.state == LocalizationStatus::REBUILDING) {
-        arrivals.push_back(std::chrono::steady_clock::now());
+        arrivals.push_back(rclcpp::Time(m.header.stamp).seconds());
       }
     });
   auto client = rover.harness.node().create_client<std_srvs::srv::Trigger>("localization/reset");
@@ -394,14 +411,14 @@ TEST_F(SupervisorNodeTest, TerrainFaultResetAndTeardown)
   auto answer = client->async_send_request(std::make_shared<std_srvs::srv::Trigger::Request>());
   ASSERT_TRUE(
     rover.harness.spin_until(
-      [&] {return answer.wait_for(0s) == std::future_status::ready;}, 5s));
+      [&] {return answer.wait_for(0s) == std::future_status::ready;}, 1s));
   EXPECT_TRUE(answer.get()->success);
   ASSERT_TRUE(
-    rover.harness.spin_until(
+    rover.run_clock_until(
       [&] {return rover.status->last().state == LocalizationStatus::REBUILDING;}, 2s));
   // The new estimator is up when the supervisor stops waiting for it; then its topics connect.
   ASSERT_TRUE(
-    rover.harness.spin_until(
+    rover.run_clock_until(
       [&] {return rover.status->last().reason != "starting_estimator";}, 5s));
   ASSERT_TRUE(rover.connected());
   rover.lio->clear();
@@ -409,7 +426,7 @@ TEST_F(SupervisorNodeTest, TerrainFaultResetAndTeardown)
   print(rover.status->messages());
   ASSERT_GT(arrivals.size(), 10u);
   for (size_t i = 1; i < arrivals.size(); ++i) {
-    EXPECT_LT(arrivals[i] - arrivals[i - 1], 200ms) << i;
+    EXPECT_LT(arrivals[i] - arrivals[i - 1], 0.2) << i;
   }
   EXPECT_EQ(rover.status->last().state, LocalizationStatus::HEALTHY);
   EXPECT_TRUE(rover.status->last().motion_permitted);

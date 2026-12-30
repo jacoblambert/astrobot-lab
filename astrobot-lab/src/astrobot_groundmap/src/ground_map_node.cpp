@@ -343,6 +343,8 @@ private:
         sent_.insert(tile);
       } else if (sent_.erase(tile) == 0) {
         continue;
+      } else {
+        // Otherwise there is nothing to do.
       }
       tile_pub_->publish(grid_);
     }

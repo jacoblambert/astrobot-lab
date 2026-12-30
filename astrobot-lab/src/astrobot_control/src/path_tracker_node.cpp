@@ -296,6 +296,8 @@ private:
       progress_time_ = t;
     } else if ((t - progress_time_).seconds() > progress_patience_) {
       finish(FollowPath::Result::NO_PROGRESS);
+    } else {
+      // Otherwise there is nothing to do.
     }
   }
 

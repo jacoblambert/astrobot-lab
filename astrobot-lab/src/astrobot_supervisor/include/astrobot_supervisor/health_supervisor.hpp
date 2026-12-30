@@ -85,8 +85,6 @@ struct Config
   /// More restarts of the odometry than this within the window is a fault.
   int restart_budget{3};
   double restart_window{600.0};      ///< s
-  /// The simulation clock standing still for this long of wall time is a pause, s.
-  double clock_pause{0.5};
 };
 
 struct Report
@@ -125,8 +123,8 @@ public:
   void terrain(bool ok, const std::string & reason);
   /// The operator's reset: a new estimator and a new map, from any state.
   void reset();
-  /// One supervision step: `now` in simulation seconds, `wall` in monotonic seconds.
-  const Report & tick(double now, double wall);
+  /// One supervision step at `now`, seconds on the ROS clock.
+  const Report & tick(double now);
 
   const Report & report() const {return report_;}
 
@@ -159,10 +157,7 @@ private:
   std::string wait_;
   double wait_since_{0.0};
   bool wait_reported_{false};
-  double now_{0.0};
   double last_sim_{0.0};
-  double clock_wall_{0.0};
-  bool wall_started_{false};
 };
 
 }  // namespace astrobot_supervisor

@@ -54,7 +54,7 @@ struct Rig : astrobot_supervisor::Effects
       now += 0.1;
       sample.distance_since_anchor += 0.1 * speed;
       core.estimator(sample, now);
-      core.tick(now, now);
+      core.tick(now);
     }
     return core.report();
   }
@@ -63,7 +63,7 @@ struct Rig : astrobot_supervisor::Effects
   {
     for (int i = 0; i < static_cast<int>(seconds * 10.0 + 0.5); ++i) {
       now += 0.1;
-      core.tick(now, now);
+      core.tick(now);
     }
     return core.report();
   }
@@ -276,19 +276,6 @@ TEST(HealthSupervisor, WhatIsNotALocalizationFaultNeverFaults)
   rig.core.terrain(true, "");
   EXPECT_EQ(rig.run(0.2, EstimatorHealth::TRACKING).state, State::HEALTHY);
 
-  // The simulation paused for 61 s of wall time.
-  double wall = rig.now;
-  for (int i = 0; i < 610; ++i) {
-    wall += 0.1;
-    rig.core.tick(rig.now, wall);
-  }
-  EXPECT_EQ(rig.core.report().state, State::HEALTHY);
-  EXPECT_FALSE(rig.core.report().motion_permitted);
-  EXPECT_EQ(rig.core.report().reason, "clock_paused");
-  rig.now += 0.1;
-  rig.core.estimator(rig.sample, rig.now);
-  EXPECT_TRUE(rig.core.tick(rig.now, wall + 0.1).motion_permitted);
-
   // None of it used the restart budget: three restarts are still allowed.
   for (int i = 0; i < 3; ++i) {
     rig.restart();
@@ -297,18 +284,15 @@ TEST(HealthSupervisor, WhatIsNotALocalizationFaultNeverFaults)
   }
 }
 
-TEST(HealthSupervisor, EstimatorStartMayTakeAnyWallTimeWhileTheClockStands)
+TEST(HealthSupervisor, HoldsMotionUntilTheClockArrives)
 {
   Rig rig;
-  rig.answer = false;
-  for (int i = 0; i < 610; ++i) {
-    rig.core.tick(0.0, 0.1 * i);
+  for (int i = 0; i < 10; ++i) {
+    rig.core.tick(0.0);
   }
-  EXPECT_EQ(rig.core.report().state, State::STARTING);
-  EXPECT_EQ(rig.core.report().reason, "starting_estimator");
   ASSERT_EQ(rig.starts.size(), 1u);   // asked once
-  rig.core.estimator_started(rig.starts[0].first, true, "");
-  EXPECT_EQ(rig.core.tick(0.0, 61.1).reason, "clock_paused");
+  EXPECT_EQ(rig.core.report().reason, "waiting_for_clock");
+  EXPECT_FALSE(rig.core.report().motion_permitted);
   EXPECT_EQ(rig.to_healthy().state, State::HEALTHY);
 }
 
@@ -318,12 +302,12 @@ TEST(HealthSupervisor, AWaitDoesNotCountTheTimeBeforeTheClockArrived)
   // simulator was already 45 s in, and the start "timed out" on the clock's first value.
   Rig rig;
   rig.answer = false;
-  rig.core.tick(0.0, 0.0);
-  const Report & first = rig.core.tick(45.0, 0.02);
+  rig.core.tick(0.0);
+  const Report & first = rig.core.tick(45.0);
   EXPECT_EQ(first.state, State::STARTING);
   EXPECT_EQ(first.reason, "starting_estimator");
-  EXPECT_EQ(rig.core.tick(74.0, 0.04).reason, "starting_estimator");
-  EXPECT_EQ(rig.core.tick(76.0, 0.06).state, State::FAULTED);   // the timeout still holds
+  EXPECT_EQ(rig.core.tick(74.0).reason, "starting_estimator");
+  EXPECT_EQ(rig.core.tick(76.0).state, State::FAULTED);   // the timeout still holds
 }
 
 TEST(HealthSupervisor, EveryWaitHasATimeoutAndSaysWhatItWaitsFor)

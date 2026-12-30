@@ -133,6 +133,8 @@ State HealthSupervisor::waiting_state() const
     case Phase::LOST: return State::STOPPING;
     case Phase::RESTART: return State::REINITIALIZING;
     case Phase::REBUILD: return State::REBUILDING;
+    default:
+      break;   // every value is handled above
   }
   return State::STARTING;
 }
@@ -160,32 +162,27 @@ double HealthSupervisor::error() const
          (untied_ ? config_.restart_error : 0.0);
 }
 
-const Report & HealthSupervisor::tick(double now, double wall)
+const Report & HealthSupervisor::tick(double now)
 {
-  if (!wall_started_) {
-    wall_started_ = true;
-    clock_wall_ = wall;
-  }
   if (now < last_sim_) {fault("clock_reversed");}
-  if (now > last_sim_) {clock_wall_ = wall;}
   last_sim_ = now;
   if (report_.state == State::FAULTED) {return report_;}
 
-  // The estimator is started whatever the clock does; every wait is on the simulation clock.
+  // Every wait is on the ROS clock; the supervisor is only stepped while that clock runs.
   if (!started_) {
     if (!start_pending_) {
       start_pending_ = next_request_++;
       wait_.clear();
       effects_.start_estimator(*start_pending_, rebuild_);
-      if (report_.state == State::FAULTED || started_) {return tick(now, wall);}
+      if (report_.state == State::FAULTED || started_) {return tick(now);}
     }
     hold(waiting_state(), "starting_estimator", "estimator_start_timeout", now);
     if (wait_reported_) {fault("estimator_start_timeout");}
     return report_;
   }
-  if (wall - clock_wall_ > config_.clock_pause || now <= 0.0) {
+  if (now <= 0.0) {
     report_.motion_permitted = false;
-    report_.reason = "clock_paused";
+    report_.reason = "waiting_for_clock";
     return report_;
   }
 
@@ -206,6 +203,8 @@ const Report & HealthSupervisor::tick(double now, double wall)
     case EstimatorHealth::TRACKING:
     case EstimatorHealth::DEGENERATE:
       break;
+    default:
+      break;   // every value is handled above
   }
   if (!tracking_since_) {tracking_since_ = now;}
   if (now - *tracking_since_ < config_.settle_time) {
