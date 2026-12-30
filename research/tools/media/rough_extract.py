@@ -7,7 +7,8 @@ Extract what the rough-world video shows from a recorded drive (run in astrobot-
 Writes: truth.npy (t x y z qx qy qz qw), sweeps.npz (per registered sweep kept: stamp, the
 estimator's odometry pose, a sample of its points in the odometry frame), grids.npz (the
 groundmap/local windows at 1 Hz: stamp, origin, ground and relief as float16, cost and reason),
-status.json, nav.npz (paths followed, map <- odom over time, empty without them).
+status.json, nav.npz (paths followed, map <- odom over time, empty without them), events.jsonl
+(exploration/events, when recorded).
 """
 import argparse
 import json
@@ -46,6 +47,7 @@ def main():
     parser.add_argument('--namespace', default='/astrobot_0')
     parser.add_argument('--points', type=int, default=1500, help='points kept per sweep')
     parser.add_argument('--sweep-stride', type=int, default=2)
+    parser.add_argument('--grid-period', type=float, default=0.95, help='minimum s between kept grids')
     parser.add_argument('--grids-bag', help='take groundmap/* from this bag (a node rerun on the recording)')
     args = parser.parse_args()
     ns = args.namespace
@@ -57,7 +59,8 @@ def main():
     grid_cost, grid_reason = [], []
     path_t, path_xy, path_n, corr = [], [], [], []
     first = ['/gt/base_link_pose', ns + '/lio/registered_sweep', ns + '/follow_path/path',
-             ns + '/lio/keyframe_correction']
+             ns + '/lio/keyframe_correction', ns + '/exploration/events']
+    events = []
     ground = [ns + '/groundmap/local', ns + '/groundmap/status']
     import itertools
     stream = reader(args.bag, first + ground) if not args.grids_bag else itertools.chain(
@@ -82,7 +85,7 @@ def main():
             sweep_count.append(len(world))
         elif topic == ns + '/groundmap/local':
             t = stamp(msg.header)
-            if t - last_grid < 0.95:
+            if t - last_grid < args.grid_period:
                 continue
             last_grid = t
             grid_shape = (msg.height, msg.width, float(msg.resolution))
@@ -99,6 +102,11 @@ def main():
             path_n.append(len(xy))
         elif topic == ns + '/lio/keyframe_correction':
             corr.append([stamp(msg.header)] + pose7(msg.map_from_odom))
+        elif topic == ns + '/exploration/events':
+            try:
+                events.append(json.loads(msg.data))
+            except ValueError:
+                pass
         elif topic == ns + '/groundmap/status':
             status.append(dict(t=stamp(msg.header), bytes=int(msg.bytes), patches=int(msg.patches),
                                add_ms=float(msg.add_ms), local_ms=float(msg.local_ms),
@@ -113,6 +121,9 @@ def main():
              path_xy=np.concatenate(path_xy) if path_xy else np.zeros((0, 2), np.float32),
              corrections=np.array(corr).reshape(-1, 8))
     json.dump(status, open(os.path.join(args.out, 'status.json'), 'w'))
+    if events:
+        with open(os.path.join(args.out, 'events.jsonl'), 'w') as f:
+            f.writelines(json.dumps(e) + '\n' for e in events)
     print(f'{len(truth)} truth poses, {len(sweep_t)} sweeps ({len(sweep_points)} kept), '
           f'{len(grid_t)} grids {grid_shape}, {len(status)} status')
 
