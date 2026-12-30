@@ -48,6 +48,7 @@ target_link_libraries(path_tracker path_tracker_node)
 ament_target_dependencies(path_tracker rclcpp)
 
 install(DIRECTORY include/ DESTINATION include)
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 install(TARGETS command_mux path_tracker DESTINATION lib/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core ${PROJECT_NAME}_tracker command_mux_node path_tracker_node
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)

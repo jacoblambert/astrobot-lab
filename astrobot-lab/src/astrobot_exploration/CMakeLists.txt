@@ -42,7 +42,7 @@ target_link_libraries(exploration_manager exploration_node)
 ament_target_dependencies(exploration_manager rclcpp)
 
 install(DIRECTORY include/ DESTINATION include)
-install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 install(TARGETS exploration_manager DESTINATION lib/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core ${PROJECT_NAME}_strategies exploration_node
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)

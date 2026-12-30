@@ -2,7 +2,7 @@
 # workspace container (astrobot-dev). scripts/run_mission.sh drives both; by hand:
 #   docker compose up -d astrobot-dev                      # builds the workspace on first start
 #   OMNILRS_ENVIRONMENT_SEED=42 docker compose up -d --no-deps astrobot-sim
-#   docker compose exec astrobot-dev bash -lc "ros2 launch astrobot_rover rover.launch.py mission:=explore_radius"
+#   docker compose exec astrobot-dev bash -lc "ros2 launch astrobot_launch rover.launch.py mission:=explore_radius"
 # Tear the sim down with `docker compose stop astrobot-sim && docker compose rm -f astrobot-sim`.
 # Simulator image: docker/build_omnilrs_base.sh (docker/sim62.Dockerfile).
 services:
@@ -127,7 +127,7 @@ services:
     stdin_open: true
 
   # The rover's own software in the Space ROS core image (no ROS 2 distribution packages):
-  # scripts/run_mission.sh --rover --core-image launches astrobot_rover from install-core here,
+  # scripts/run_mission.sh --rover --core-image launches astrobot_launch from install-core here,
   # the tree scripts/check_core.sh builds. Started on demand, not by `up` without a name.
   astrobot-rover:
     image: astrobot-core:latest

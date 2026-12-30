@@ -24,7 +24,7 @@ POINTS = os.environ.get('FIXTURE_POINTS_TOPIC', '/astrobot_0/lidar_selected/poin
 IMU = '/astrobot_0/imu_physics'
 GT = '/gt/base_link_pose'
 REF = '/astrobot_0/slam/pose_corrected'
-# config/robot.yaml of astrobot_bringup: base <- IMU is a half turn about z.
+# astrobot_launch/config/robot.yaml: base <- IMU is a half turn about z.
 BASE_FROM_IMU = (0.2639997454584382, 0.017281134465747527, 0.26247012433535266, 0, 0, 1, 0)
 BASE_FROM_LIDAR = (0.4, 0.0, 0.45, 0, 0, 0, 1)
 GRAVITY = 1.62

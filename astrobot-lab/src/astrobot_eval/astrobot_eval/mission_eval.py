@@ -25,11 +25,11 @@ from pathlib import Path
 
 import numpy as np
 from astrobot_eval.evaluation import FixedCoverage, mission_verdict
+from astrobot_interfaces.action import NavigateTo
 from astrobot_interfaces.msg import LocalizationStatus
 from astrobot_sim.integrity import PoseSample, PoseValidator
 import rclpy
 from geometry_msgs.msg import PoseStamped
-from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import OccupancyGrid, Path as NavPath
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -117,7 +117,7 @@ class MissionEval(Node):
         self.create_subscription(String, args.diagnostics_topic, self._diagnostics_cb, 20)
         self.create_subscription(NavPath, args.plan_topic, self._plan_cb, 5)
         self.create_subscription(
-            NavigateToPose.Impl.FeedbackMessage,
+            NavigateTo.Impl.FeedbackMessage,
             args.nav_feedback_topic,
             self._nav_feedback_cb,
             10,
@@ -254,12 +254,12 @@ class MissionEval(Node):
         self.diagnostics = self.diagnostics[-self.args.max_diagnostics_records :]
         self._write_jsonl(self.diagnostics_file, diagnostic)
 
-    def _nav_feedback_cb(self, msg: NavigateToPose.Impl.FeedbackMessage) -> None:
+    def _nav_feedback_cb(self, msg: NavigateTo.Impl.FeedbackMessage) -> None:
         feedback = msg.feedback
         self.latest_feedback = {
-            "distance_remaining_m": float(feedback.distance_remaining),
-            "recoveries": int(feedback.number_of_recoveries),
-            "navigation_time_sec": int(feedback.navigation_time.sec) + 1e-9 * int(feedback.navigation_time.nanosec),
+            "distance_remaining_m": float(feedback.remaining),
+            "goal_distance_m": float(feedback.distance),
+            "plans": int(feedback.plans),
         }
         if self.active_goal_record is not None:
             self.active_goal_record["last_feedback"] = self.latest_feedback
@@ -521,8 +521,8 @@ def main() -> None:
     parser.add_argument("--selected-goal-topic", default="/astrobot_0/exploration/selected_goal")
     parser.add_argument("--event-topic", default="/astrobot_0/exploration/events")
     parser.add_argument("--diagnostics-topic", default="/astrobot_0/diagnostics")
-    parser.add_argument("--plan-topic", default="/astrobot_0/plan")
-    parser.add_argument("--nav-feedback-topic", default="/astrobot_0/navigate_to_pose/_action/feedback")
+    parser.add_argument("--plan-topic", default="/astrobot_0/follow_path/path")
+    parser.add_argument("--nav-feedback-topic", default="/astrobot_0/navigate_to/_action/feedback")
     parser.add_argument("--output", default="")
     # Gate verdict (computed only when --mission-mode is given). Home defaults to the lunar yard spawn.
     parser.add_argument("--mission-mode", default="", choices=["", "explore_radius", "sample_return"])

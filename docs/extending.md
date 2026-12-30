@@ -43,9 +43,9 @@ select it with `mission_plugin: my_pkg/PatrolWaypoints` in a mission YAML.
 
 ## Rover
 
-`astrobot_rover/config/robot.yaml` holds the shared geometry: base <- IMU, base <- LiDAR, the
+`astrobot_launch/config/robot.yaml` holds the shared geometry: base <- IMU, base <- LiDAR, the
 chassis self-return box and the footprint. The crossing limits (lethal height, slopes) are the
-ground map's parameters.
+ground map's parameters. The sensor mounts the SLAM uses are in `astrobot_lio/config/lio.yaml`.
 
 ## Swap a component
 

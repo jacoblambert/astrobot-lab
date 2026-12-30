@@ -46,6 +46,7 @@ target_link_libraries(system_monitor system_monitor_node_lib)
 install(TARGETS localization_supervisor system_monitor DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME} supervisor_node_lib system_monitor_node_lib EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib

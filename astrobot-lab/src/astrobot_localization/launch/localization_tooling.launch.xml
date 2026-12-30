@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Tooling views of the estimator (simulation tooling, not part of the rover).
+
+    ros2 launch astrobot_localization localization_tooling.launch.xml
+
+  lio_adapter writes slam/pose_corrected (the IMU in the map) for the scorer and the
+  console; map_to_odom_tf puts map -> odom on /tf.
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <group>
+    <push_ros_namespace namespace="$(var robot_namespace)"/>
+    <node pkg="astrobot_localization" exec="lio_adapter" name="lio_adapter" output="screen">
+      <param from="$(find-pkg-share astrobot_lio)/config/lio.yaml"/>
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+    <node pkg="astrobot_localization" exec="map_to_odom_tf" name="slam_map_to_odom_tf" output="screen">
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+  </group>
+</launch>

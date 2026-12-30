@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  The mission manager on its own, reading the core's topics.
+
+    ros2 launch astrobot_exploration exploration.launch.xml mission:=explore_radius
+
+  mission picks config/<mission>.yaml (explore_radius, sample_return, teleop_click). Reads
+  groundmap/tiles, lio/odom and lio/keyframe_correction; calls navigate_to; writes
+  exploration/status, exploration/events and exploration/selected_goal.
+-->
+<launch>
+  <arg name="mission" default="explore_radius"/>
+  <arg name="mission_params"
+       default="$(find-pkg-share astrobot_exploration)/config/$(var mission).yaml"/>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <node pkg="astrobot_exploration" exec="exploration_manager" name="exploration_manager"
+        namespace="$(var robot_namespace)" output="screen">
+    <param from="$(var mission_params)"/>
+    <param name="use_sim_time" value="$(var use_sim_time)"/>
+    <param name="map_source" value="ground_tiles"/>
+    <param name="pose_source" value="odometry"/>
+  </node>
+</launch>

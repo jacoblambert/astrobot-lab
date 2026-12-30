@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Path tracker and command mux on their own.
+
+    ros2 launch astrobot_control control.launch.xml
+
+  The tracker serves follow_path and writes cmd_vel_nav; the mux turns cmd_vel_nav and
+  cmd_vel_teleop into cmd_vel while localization/status allows motion. Rover geometry
+  and limits are the node defaults here: astrobot_launch passes config/robot.yaml.
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <group>
+    <push_ros_namespace namespace="$(var robot_namespace)"/>
+    <node pkg="astrobot_control" exec="path_tracker" output="screen">
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+    <node pkg="astrobot_control" exec="command_mux" name="command_mux" output="screen">
+      <param from="$(find-pkg-share astrobot_control)/config/command_mux.yaml"/>
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+  </group>
+</launch>

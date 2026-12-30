@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  The estimator on its own.
+
+    ros2 launch astrobot_lio lio.launch.xml
+
+  astrobot_lio is a lifecycle node; the rover runs it inside astrobot_supervisor, which drives
+  its lifecycle.
+  Here the node is configured and activated by two timed `ros2 lifecycle set` calls. Reads
+  imu_physics and lidar_selected/points; writes lio/odom, lio/registered_sweep,
+  lio/keyframe_correction and lio/status.
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="lio_config" default="$(find-pkg-share astrobot_lio)/config/lio.yaml"/>
+  <node pkg="astrobot_lio" exec="lio_node" namespace="$(var robot_namespace)" output="screen">
+    <param from="$(var lio_config)"/>
+    <param name="use_sim_time" value="$(var use_sim_time)"/>
+    <remap from="imu" to="imu_physics"/>
+    <remap from="points" to="lidar_selected/points"/>
+    <remap from="odom" to="lio/odom"/>
+    <remap from="status" to="lio/status"/>
+    <remap from="registered_sweep" to="lio/registered_sweep"/>
+    <remap from="keyframe_correction" to="lio/keyframe_correction"/>
+  </node>
+  <timer period="2.0">
+    <executable cmd="ros2 lifecycle set /$(var robot_namespace)/lio configure" output="screen"/>
+  </timer>
+  <timer period="4.0">
+    <executable cmd="ros2 lifecycle set /$(var robot_namespace)/lio activate" output="screen"/>
+  </timer>
+</launch>

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  RTX LiDAR driver on its own.
+
+    ros2 launch astrobot_lidar_driver rtx_lidar_driver.launch.xml
+
+  Turns the simulator's raw RTX scans into lidar_selected/points (one sweep, per-point
+  times, chassis returns removed) and lidar_selected/chunks.
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <group>
+    <push_ros_namespace namespace="$(var robot_namespace)"/>
+    <node pkg="astrobot_lidar_driver" exec="rtx_lidar_driver" output="screen">
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+  </group>
+</launch>

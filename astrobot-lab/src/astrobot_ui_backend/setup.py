@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from glob import glob
+
 from setuptools import find_packages, setup
 
 
@@ -20,10 +22,11 @@ package_name = "astrobot_ui_backend"
 
 setup(
     name=package_name,
-    version="0.1.0",
+    version="0.2.0",
     packages=find_packages(exclude=["test"]),
     data_files=[
         ("share/ament_index/resource_index/packages", [f"resource/{package_name}"]),
+        (f"share/{package_name}/launch", glob("launch/*.launch.*")),
         (f"share/{package_name}", ["package.xml"]),
     ],
     install_requires=["setuptools"],

@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>astrobot_exploration</name>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <description>
     Single-robot mission manager on Nav2 with pluginlib mission strategies (explore_radius,
     sample_return, teleop_click): goal ranking, planner precheck, failure memory, return home.
@@ -22,6 +22,9 @@
   <depend>rclcpp_components</depend>
   <depend>std_msgs</depend>
 
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch_xml</exec_depend>
   <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

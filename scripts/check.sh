@@ -10,7 +10,7 @@
 # ament_xmllint, ament_lint_cmake and Space ROS ament_clang_tidy on C++; ament_flake8 /
 # ament_pep257 on the launch files and the scripts (enforced) and on the sim/tooling packages
 # (reported only). Moving to the Space ROS ament_lint_auto suite with SARIF output is tracked in
-# docs/roadmap-0.2.md (M0).
+# research/docs/roadmap-0.2.md (M0).
 #
 # From the host the script re-runs itself inside the astrobot-dev container.
 # NOTE: no `set -u` (ROS setup scripts reference unbound variables).
@@ -24,7 +24,7 @@ if [ ! -f /etc/ros_setup.sh ]; then
 fi
 REPO=$PWD
 CORE_CPP=(astrobot_localization astrobot_control astrobot_exploration)
-CORE=(astrobot_interfaces "${CORE_CPP[@]}" astrobot_bringup astrobot_rover)
+CORE=(astrobot_interfaces "${CORE_CPP[@]}" astrobot_launch)
 # 0.2 packages: built and tested here, linted by scripts/check_core.sh (Space ROS suite).
 NEW=(astrobot_sim_lite astrobot_testing astrobot_lio astrobot_supervisor astrobot_lidar_driver
   astrobot_groundmap astrobot_planning)
@@ -32,7 +32,7 @@ TOOLING=(astrobot_sim astrobot_eval astrobot_ui_backend)
 # Minimum number of unit tests that must run per package. Raise a number when tests are added;
 # 0 records that a package has none yet.
 MIN_TESTS=(astrobot_interfaces:4 astrobot_localization:1
-  astrobot_control:20 astrobot_exploration:14 astrobot_bringup:0 astrobot_rover:0
+  astrobot_control:20 astrobot_exploration:14 astrobot_launch:0
   astrobot_sim:8 astrobot_eval:12 astrobot_ui_backend:9 astrobot_sim_lite:26
   astrobot_testing:6 astrobot_lio:53
   astrobot_supervisor:19 astrobot_lidar_driver:4 astrobot_groundmap:30 astrobot_planning:9)
@@ -84,16 +84,20 @@ for package in "${CORE_CPP[@]}"; do
     "$PWD/build/$package/compile_commands.json"
 done
 step "astrobot_interfaces xmllint" ament_xmllint src/astrobot_interfaces
-step "astrobot_bringup xmllint" ament_xmllint src/astrobot_bringup
+step "astrobot_launch xmllint" ament_xmllint src/astrobot_launch
+step "astrobot_launch copyright" ament_copyright src/astrobot_launch
 
 echo "== Python lint"
-step "astrobot_bringup flake8" ament_flake8 src/astrobot_bringup/launch
-step "astrobot_bringup pep257" ament_pep257 src/astrobot_bringup/launch
-step "astrobot_bringup copyright" ament_copyright src/astrobot_bringup
-step "astrobot_rover xmllint" ament_xmllint src/astrobot_rover
-step "astrobot_rover flake8" ament_flake8 src/astrobot_rover/launch
-step "astrobot_rover pep257" ament_pep257 src/astrobot_rover/launch
-step "astrobot_rover copyright" ament_copyright src/astrobot_rover
+# Every package's example launches: Python lint, XML well-formedness, and both frontends parse.
+for launch_dir in src/astrobot_*/launch; do
+  package=$(basename "$(dirname "$launch_dir")")
+  step "$package launch flake8" ament_flake8 "$launch_dir"
+  step "$package launch pep257" ament_pep257 "$launch_dir"
+  step "$package launch xmllint" ament_xmllint "$launch_dir"
+  for file in "$launch_dir"/*.launch.py "$launch_dir"/*.launch.xml; do
+    step "$package $(basename "$file") parses" ros2 launch "$file" --print
+  done
+done
 step "scripts flake8" ament_flake8 "$REPO/scripts"
 step "astrobot_interfaces flake8" ament_flake8 src/astrobot_interfaces/test
 for package in "${TOOLING[@]}"; do

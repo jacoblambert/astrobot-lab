@@ -1,6 +1,7 @@
 #!/bin/bash
-# Record a SLAM fixture bag: one 0.1 mission in the simulator (GLIM, RTK, Nav2 driving), with
-# the raw LiDAR and IMU, ground truth and the 0.1 pose recorded for replay through astrobot_lio.
+# Record a SLAM fixture bag: one mission (or a scripted drive) in the simulator on the 0.2 rover
+# launch, with the raw LiDAR and IMU, ground truth and the estimator's pose recorded for replay
+# through lio_replay and groundmap_replay (bag_to_fixture.py converts the bag).
 # This is a capture run, not a behaviour run: the recorder adds load and its verdict is not used.
 #
 # Usage: research/tools/record_fixture_bag.sh <seed> <seconds> [mission]
@@ -17,7 +18,7 @@ DEV=astrobot-dev
 WS=/workspace/astrobot-lab
 SRC="source /etc/ros_setup.sh >/dev/null 2>&1 && source $WS/astrobot-lab/install/setup.bash && cd $WS"
 TOPICS="/astrobot_0/lidar_selected/points /astrobot_0/imu_physics /gt/base_link_pose /clock"
-TOPICS="$TOPICS /astrobot_0/slam/pose_corrected /astrobot_0/cmd_vel /rtk/pose"
+TOPICS="$TOPICS /astrobot_0/slam/pose_corrected /astrobot_0/cmd_vel"
 TOPICS="$TOPICS /astrobot_0/localization/status"
 TOPICS="$TOPICS /astrobot_0/imu_physics/clock /astrobot_0/imu /astrobot_0/odom"
 
@@ -33,7 +34,7 @@ teardown() {
   echo "[fixture] stopping the recorder and the mission, then the simulator (stop + rm)"
   docker exec $DEV pkill -INT -f "[r]os2 bag record .*$OUT" >/dev/null 2>&1
   docker exec $DEV pkill -INT -f "[r]ough_drive.py" >/dev/null 2>&1
-  docker exec $DEV pkill -INT -f "[r]os2 launch astrobot_bringup" >/dev/null 2>&1
+  docker exec $DEV pkill -INT -f "[r]os2 launch astrobot_" >/dev/null 2>&1
   sleep 10
   "${COMPOSE[@]}" stop $SIM >/dev/null 2>&1; "${COMPOSE[@]}" rm -f $SIM >/dev/null 2>&1
 }
@@ -55,7 +56,8 @@ done
 # shellcheck disable=SC2086
 docker exec -d $DEV bash -c "$SRC && ros2 bag record --storage mcap --storage-preset-profile zstd_fast -o $OUT/bag $TOPICS ${FIXTURE_EXTRA_TOPICS:-} > $OUT/record.log 2>&1"
 sleep 8
-docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup mission.launch.py mission:=$MISSION lidar:=${FIXTURE_LIDAR:-${OMNILRS_NAV_LIDAR:-physx}} ${FIXTURE_LAUNCH_ARGS:-} > $OUT/mission.log 2>&1"
+docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_sim sim_tooling.launch.py > $OUT/tooling.log 2>&1"
+docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_launch rover.launch.py mission:=$MISSION lidar:=${FIXTURE_LIDAR:-${OMNILRS_NAV_LIDAR:-physx}} ${FIXTURE_LAUNCH_ARGS:-} > $OUT/mission.log 2>&1"
 # FIXTURE_DRIVER: a command run in the dev container once the stack is up (e.g. a scripted drive
 # with start_mission:=false); "@OUT@" is replaced by the run folder.
 if [ -n "${FIXTURE_DRIVER:-}" ]; then

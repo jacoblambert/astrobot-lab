@@ -10,7 +10,7 @@ scripts/run_mission.sh <seed> <explore_radius|sample_return|teleop_click> [--eva
   `--camera` adds the simulator's front camera to the console.
 - `--core-image` runs the rover in the Space ROS core image (container `astrobot-rover`); build it
   first with `scripts/check_core.sh fast`. Without it the rover runs in `astrobot-dev`.
-- `name:=value` arguments go to `rover.launch.py`. Ctrl-C tears the simulator down.
+- `name:=value` arguments go to `astrobot_launch rover.launch.py`. Ctrl-C tears the simulator down.
 - The simulator boots in 2-3 minutes; the rover moves once the localization supervisor grants
   motion.
 
@@ -45,6 +45,20 @@ scripts/run_mission.sh 42 teleop_click --console
 
 Stop the simulator with `docker compose stop astrobot-sim && docker compose rm -f astrobot-sim`.
 
+## Launching by hand
+
+`run_mission.sh` is a wrapper around three launches; with the simulator up they can be run one by
+one (an `.xml` twin exists for each):
+
+```bash
+ros2 launch astrobot_launch rover.launch.py mission:=explore_radius      # the rover
+ros2 launch astrobot_sim sim_tooling.launch.py                           # scorer and console helpers
+ros2 launch astrobot_ui_backend console.launch.py                        # console backend
+```
+
+Each package's own launch starts just its nodes, for example
+`ros2 launch astrobot_groundmap groundmap.launch.py` ([architecture.md](architecture.md#launch-files)).
+
 ## Checks
 
 - `scripts/check.sh` in `astrobot-dev`: build, unit tests, requirement trace, linters.
@@ -54,7 +68,9 @@ Stop the simulator with `docker compose stop astrobot-sim && docker compose rm -
 
 ## Configuration
 
-- Rover: `astrobot_rover/config/` (`robot.yaml` geometry, `lio.yaml` SLAM and supervisor,
-  `command_mux.yaml` limits, `system_monitor.yaml` watched topics).
+- Rover geometry and limits: `astrobot_launch/config/robot.yaml`.
+- Nodes: `astrobot_lio/config/lio.yaml` (SLAM and its supervisor),
+  `astrobot_control/config/command_mux.yaml`, `astrobot_supervisor/config/system_monitor.yaml`
+  (watched topics). `rover.launch.py` takes another file for each (`lio_config:=`, ...).
 - Missions: `astrobot_exploration/config/<mission>.yaml`.
 - Simulated LiDAR: `OmniLRS/cfg/sensors/`.

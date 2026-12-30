@@ -29,6 +29,7 @@ target_link_libraries(rtx_lidar_driver rtx_lidar_driver_node)
 ament_target_dependencies(rtx_lidar_driver rclcpp)
 
 install(DIRECTORY include/ DESTINATION include)
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 install(TARGETS rtx_lidar_driver DESTINATION lib/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME}_core rtx_lidar_driver_node
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)

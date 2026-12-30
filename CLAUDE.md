@@ -7,7 +7,8 @@ command mux) -> astrobot_exploration (mission manager, pluginlib strategies), wi
 astrobot_supervisor (localization and topic supervisors). Scorer and web Ops console are
 simulation tooling on ROS 2 Jazzy. Release 0.1 = sim/demo on GLIM and Nav2; 0.2 = the Space ROS
 core. README.md, docs/architecture.md, docs/extending.md, docs/running.md describe the system;
-docs/roadmap-0.2.md is the 0.2 plan, research/docs/implementation/0.2-progress.md its log.
+research/docs/handover-0.2.md is the record of 0.2 (what was built, how to run and view it);
+research/docs/roadmap-0.2.md the plan, research/docs/implementation/0.2-progress.md the log.
 
 ## Rules
 
@@ -20,16 +21,19 @@ docs/roadmap-0.2.md is the 0.2 plan, research/docs/implementation/0.2-progress.m
 - No extra recorders or load in behaviour runs (the eval records in its own node).
 - Sim checks are convenience: relax capture/test guards freely and use ground truth; change the
   simulated world (rocks, terrain, LiDAR) only with care.
-- Every rover node runs in `astrobot_0`; terrain topics are `/astrobot_0/terrain/*`.
+- Every rover node runs in `astrobot_0`; the map topics are `/astrobot_0/groundmap/*`
+  (`terrain/*` are the tooling's occupancy-grid views).
 
 ## Layout
 
 - `astrobot-lab/src/` — core (Space ROS, C++): astrobot_interfaces, astrobot_lio,
   astrobot_supervisor, astrobot_groundmap, astrobot_planning, astrobot_control,
-  astrobot_exploration, astrobot_lidar_driver, astrobot_rover (launch and config),
-  astrobot_sim_lite and astrobot_testing (tests only). Tooling (Jazzy): astrobot_bringup
-  (sim_tooling and console launches), astrobot_localization (lio_adapter, map_to_odom_tf),
-  astrobot_sim, astrobot_eval, astrobot_ui_backend.
+  astrobot_exploration, astrobot_lidar_driver, astrobot_launch (rover.launch.py, robot.yaml),
+  astrobot_sim_lite and astrobot_testing (test libraries only). Tooling (Jazzy):
+  astrobot_localization (lio_adapter, map_to_odom_tf), astrobot_sim (sim_tooling launch, GT
+  diagnostics, grid views), astrobot_eval (scorer), astrobot_ui_backend (console launch).
+  Each package with a node has launch/<name>.launch.py and .launch.xml; node config is in the
+  node's package (astrobot_lio/config/lio.yaml, ...).
 - `OmniLRS` (fork submodule, branch `astrobot/v4-isaac62` = upstream v4.0.0 plus our port): the nav
   stream is `src/environments_wrappers/ros2/selected_nav_*.py` (PhysX LiDAR) and `rtx_nav_lidar.py`
   (RTX), profiles in `cfg/sensors/`; worlds `cfg/environment/lunaryard_40m*.yaml`; it writes into

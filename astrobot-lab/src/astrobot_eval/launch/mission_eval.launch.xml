@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Ground-truth scorer for one simulated mission (simulation tooling).
+
+    ros2 launch astrobot_eval mission_eval.launch.xml mission:=explore_radius output:=eval.json
+
+  The scorer is a plain command-line program (scripts/run_mission.sh with the eval option runs it the same
+  way); it ends by itself after `duration` simulation seconds or when the mission reports done.
+-->
+<launch>
+  <arg name="mission" default="explore_radius" description="explore_radius | sample_return"/>
+  <arg name="duration" default="900.0"/>
+  <arg name="output" default="eval.json"/>
+  <executable
+      cmd="ros2 run astrobot_eval mission_eval --mission-mode $(var mission) --duration $(var duration) --home-from-gt-start --output $(var output)"
+      output="screen"/>
+</launch>

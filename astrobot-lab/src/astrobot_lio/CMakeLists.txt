@@ -54,6 +54,7 @@ target_link_libraries(lio_node lio_node_lib)
 install(TARGETS lio_node DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 install(TARGETS ${PROJECT_NAME} lio_node_lib EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib

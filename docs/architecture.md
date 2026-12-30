@@ -19,13 +19,39 @@ runs in `astrobot-sim`. All use ROS domain 177 with Cyclone DDS (`config/cyclone
 | `astrobot_exploration` | Mission manager with pluginlib mission strategies |
 | `astrobot_lidar_driver` | `rtx_lidar_driver`: RTX LiDAR scans to the navigation LiDAR topics |
 | `astrobot_interfaces` | Messages, services and actions |
-| `astrobot_rover` | `rover.launch.py` and the rover's configuration |
-| `astrobot_sim_lite`, `astrobot_testing` | Synthetic world and test harness (tests only) |
+| `astrobot_launch` | `rover.launch.py`: the rover as one launch, and the rover's geometry and limits (`config/robot.yaml`) |
+| `astrobot_sim_lite` | Synthetic world for tests: terrain, rocks, LiDAR and IMU with exact ground truth (library, tests only) |
+| `astrobot_testing` | Test harness for node tests: simulated clock, scripted action servers (library, tests only) |
 | **Simulation tooling (ROS 2 Jazzy)** | |
-| `astrobot_bringup` | `sim_tooling.launch.py`, `console.launch.py` |
 | `astrobot_localization` | `lio_adapter`, `map_to_odom_tf`: the pose and transform the scorer and console read |
-| `astrobot_sim`, `astrobot_eval` | Ground-truth diagnostics, occupancy-grid view of the ground map, ground-truth scoring |
-| `astrobot_ui_backend` | Ops console backend (frontend: `ui/astrobot-console`) |
+| `astrobot_sim` | `sim_tooling.launch.py`: ground-truth diagnostics and occupancy-grid views of the ground map |
+| `astrobot_eval` | Ground-truth scoring of a simulated mission (`mission_eval`, `score_contacts`) |
+| `astrobot_ui_backend` | Ops console backend, `console.launch.py` (frontend: `ui/astrobot-console`) |
+
+## Launch files
+
+`astrobot_launch rover.launch.py` starts the whole rover and nothing else. Every package with a
+node also has a launch of its own nodes, as `.launch.py` and an equivalent `.launch.xml`:
+
+| Package | Launch | Starts |
+|---|---|---|
+| `astrobot_launch` | `rover` | every core node below, then the mission |
+| `astrobot_lio` | `lio` | the estimator alone (a lifecycle node, configured and activated by the launch) |
+| `astrobot_supervisor` | `supervisor` | `localization_supervisor` (hosts the estimator), `system_monitor` |
+| `astrobot_groundmap` | `groundmap` | `groundmap` |
+| `astrobot_planning` | `planner` | `planner` |
+| `astrobot_control` | `control` | `path_tracker`, `command_mux` |
+| `astrobot_exploration` | `exploration` | `exploration_manager` (`mission:=`) |
+| `astrobot_lidar_driver` | `rtx_lidar_driver` | `rtx_lidar_driver` |
+| `astrobot_localization` | `localization_tooling` | `lio_adapter`, `map_to_odom_tf` |
+| `astrobot_sim` | `sim_tooling` | the scorer's and console's helpers |
+| `astrobot_ui_backend` | `console` | the console backend |
+| `astrobot_eval` | `mission_eval` | the scorer |
+
+`astrobot_interfaces`, `astrobot_sim_lite` and `astrobot_testing` have no nodes. Node
+configuration lives with the node: `astrobot_lio/config/lio.yaml`,
+`astrobot_control/config/command_mux.yaml`, `astrobot_supervisor/config/system_monitor.yaml`,
+`astrobot_exploration/config/<mission>.yaml`.
 
 ## Nodes and topics
 
@@ -42,7 +68,7 @@ localization_supervisor   hosts astrobot_lio; localization/status (motion permis
 groundmap                 registered sweeps + corrections -> groundmap/local (20 m window, odom
                           frame, 2 Hz), groundmap/tiles (map frame), groundmap/status
 planner                   groundmap/local -> compute_path service, navigate_to action
-path_tracker              follow_path action -> cmd_vel_nav
+path_tracker              follow_path action -> cmd_vel_nav, follow_path/path (the path followed)
 command_mux               cmd_vel_nav, teleop, e-stop, localization/status -> cmd_vel
 system_monitor            rates and silences of the key topics, presence of the nodes -> system/health
 exploration_manager       groundmap/tiles + lio/odom + corrections -> navigate_to goals
@@ -54,7 +80,7 @@ exploration_manager       groundmap/tiles + lio/odom + corrections -> navigate_t
 - `odom`: the SLAM's odometry frame, which never jumps. The path tracker works here; the planner
   and the mission work in `map`. A pose-graph correction changes only `map` <- `odom`, published
   with each `lio/keyframe_correction` and kept for nodes that start late.
-- `base_link` <- IMU and LiDAR: `astrobot_rover/config/robot.yaml`.
+- `base_link` <- IMU and LiDAR: `astrobot_launch/config/robot.yaml`.
 
 ## Localization
 
@@ -83,3 +109,11 @@ costly ground, reports no progress, and creeps back the way it came when boxed i
 `astrobot_exploration` ranks goals from a `MissionStrategy` plugin, remembers failures, sends
 short reveal goals when nothing is reachable and returns home, retrying by way of places it stood
 on the way out ([extending.md](extending.md#add-a-mission)).
+
+## Simulation tooling
+
+Nothing here is in the rover's control loop. `astrobot_sim sim_tooling.launch.py` turns the core's
+topics into what the scorer and the console read: `slam/pose_corrected`, `map` -> `odom` on `/tf`,
+`terrain/exploration_map` and the cost maps as occupancy grids, and `diagnostics`. The console
+backend reads those plus `groundmap/status`, `follow_path/path`, `localization/status` and the
+mission's `exploration/*` topics, and publishes `teleop/goal`.

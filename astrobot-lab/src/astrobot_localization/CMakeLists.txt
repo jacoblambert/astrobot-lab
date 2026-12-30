@@ -29,6 +29,7 @@ target_link_libraries(lio_adapter Eigen3::Eigen)
 ament_target_dependencies(lio_adapter rclcpp geometry_msgs astrobot_interfaces)
 
 install(TARGETS map_to_odom_tf lio_adapter DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   add_executable(test_pose_history_se3 test/test_pose_history_se3.cpp)

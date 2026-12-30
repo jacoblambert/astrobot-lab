@@ -1,7 +1,7 @@
 #!/bin/bash
-# Run one Astrobot mission in simulation: lunar yard (seed) -> the rover (astrobot_rover
+# Run one Astrobot mission in simulation: lunar yard (seed) -> the rover (astrobot_launch
 # rover.launch.py: SLAM, ground map, planner, path tracker, command mux, supervisors, mission)
-# with the scorer's and console's helpers beside it (astrobot_bringup sim_tooling.launch.py) ->
+# with the scorer's and console's helpers beside it (astrobot_sim sim_tooling.launch.py) ->
 # optional ground-truth scoring and Ops console. Ctrl-C (or the end of a scored run) tears the
 # simulator down (stop + rm); astrobot-dev keeps running.
 #
@@ -75,7 +75,7 @@ if [ "$(docker inspect $DEV --format '{{.State.Running}}' 2>/dev/null)" != true 
   echo "[mission] starting $DEV (first start builds the workspace)"
   "${COMPOSE[@]}" up -d --no-deps $DEV >/dev/null || { echo "ABORT: dev container failed" >&2; exit 2; }
 fi
-docker exec $DEV bash -c "$SRC && for i in \$(seq 1 120); do ros2 pkg prefix astrobot_bringup >/dev/null 2>&1 && exit 0; sleep 5; done; exit 1" \
+docker exec $DEV bash -c "$SRC && for i in \$(seq 1 120); do ros2 pkg prefix astrobot_launch >/dev/null 2>&1 && exit 0; sleep 5; done; exit 1" \
   || { echo "ABORT: workspace not built in $DEV" >&2; exit 2; }
 
 echo "[mission $MISSION seed$SEED] sim up"
@@ -94,7 +94,7 @@ done
 echo "[mission $MISSION seed$SEED] scene $SCENE"
 
 if [ "$CONSOLE" = 1 ]; then
-  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup console.launch.py gt_scene_path:=$SCENE/natural_scene.json > $RUN/console.log 2>&1"
+  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_ui_backend console.launch.py gt_scene_path:=$SCENE/natural_scene.json > $RUN/console.log 2>&1"
 fi
 if [ "$EVAL" = 1 ]; then
   # The eval starts before the mission so its first GT pose is the spawn (home anchor, spawn rocks).
@@ -106,15 +106,15 @@ fi
 echo "[mission $MISSION seed$SEED] launch"
 # The LiDAR the simulator was started with decides which driver the stack runs.
 LAUNCH_ARGS="$LAUNCH_ARGS lidar:=${OMNILRS_NAV_LIDAR:-physx}"
-docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_bringup sim_tooling.launch.py > $RUN/tooling.log 2>&1"
+docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_sim sim_tooling.launch.py > $RUN/tooling.log 2>&1"
 if [ "$CORE_IMAGE" = 1 ]; then
-  [ -f astrobot-lab/install-core/astrobot_rover/share/astrobot_rover/launch/rover.launch.py ] \
+  [ -f astrobot-lab/install-core/astrobot_launch/share/astrobot_launch/launch/rover.launch.py ] \
     || { echo "ABORT: no install-core tree (run scripts/check_core.sh fast)" >&2; exit 2; }
   "${COMPOSE[@]}" --profile rover up -d --no-deps astrobot-rover >/dev/null \
     || { echo "ABORT: rover container failed" >&2; exit 2; }
-  docker exec -d astrobot-rover bash -c "source /opt/ros/spaceros/setup.bash && source $WS/astrobot-lab/install-core/setup.bash && cd $WS && ros2 launch astrobot_rover rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
+  docker exec -d astrobot-rover bash -c "source /opt/ros/spaceros/setup.bash && source $WS/astrobot-lab/install-core/setup.bash && cd $WS && ros2 launch astrobot_launch rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
 else
-  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_rover rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
+  docker exec -d $DEV bash -c "$SRC && ros2 launch astrobot_launch rover.launch.py mission:=$MISSION$LAUNCH_ARGS > $RUN/mission.log 2>&1"
 fi
 
 if [ "$CONSOLE" = 1 ]; then

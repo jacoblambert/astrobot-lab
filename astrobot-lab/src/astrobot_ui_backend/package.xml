@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>astrobot_ui_backend</name>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <description>FastAPI bridge for the Astrobot mission console.</description>
   <maintainer email="opensourcesystems@support.com">Jacob Lambert</maintainer>
   <license>Apache-2.0</license>
@@ -19,6 +19,9 @@
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
 
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch_xml</exec_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>
