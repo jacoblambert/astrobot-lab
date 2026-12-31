@@ -45,16 +45,20 @@ def ease(x):
 class Camera:
     """Pinhole camera looking from eye to target, world Z up (as the OmniLRS demo cameras)."""
 
-    def __init__(self, eye, target, f_px, w=W, h=H):
+    def __init__(self, eye, target, f_px, w=W, h=H, yaw_up=None):
+        """yaw_up: world heading (rad) the top of the image points to; by default the view
+        direction's own heading. Given explicitly, the camera never flips when looking straight
+        down, and lerp_camera can turn it smoothly."""
         self.eye = np.asarray(eye, float)
         self.target = np.asarray(target, float)
         self.w, self.h, self.f = w, h, float(f_px)
         fwd = self.target - self.eye
         fwd /= np.linalg.norm(fwd)
-        up = np.array([0.0, 0.0, 1.0])
-        if abs(fwd @ up) > 0.999:  # looking straight down: keep +y up in the image
-            up = np.array([0.0, 1.0, 0.0])
-        right = np.cross(fwd, up)
+        if yaw_up is None:
+            yaw_up = math.atan2(fwd[1], fwd[0]) if np.hypot(fwd[0], fwd[1]) > 1e-3 else math.pi / 2
+        self.yaw_up = float(yaw_up)
+        ref = np.array([math.cos(self.yaw_up), math.sin(self.yaw_up), 1.0])  # never parallel to a downward view
+        right = np.cross(fwd, ref)
         right /= np.linalg.norm(right)
         self.R = np.stack([right, np.cross(right, fwd), fwd])
 
@@ -64,7 +68,7 @@ class Camera:
         return cls(rec['eye'], rec['target'], f * scale, int(rec['w'] * scale), int(rec['h'] * scale))
 
     def scaled(self, s):
-        return Camera(self.eye, self.target, self.f * s, int(self.w * s), int(self.h * s))
+        return Camera(self.eye, self.target, self.f * s, int(self.w * s), int(self.h * s), self.yaw_up)
 
     def project(self, pts):
         p = (np.asarray(pts, np.float64).reshape(-1, 3) - self.eye) @ self.R.T
@@ -82,12 +86,17 @@ class Camera:
         return d / np.linalg.norm(d, axis=-1, keepdims=True)
 
 
-def lerp_camera(a, b, s, arc=0.0):
-    """Camera between a and b (s in 0..1); arc lifts the eye along the way (m)."""
+def lerp_camera(a, b, s, arc=0.0, turn=None):
+    """Camera between a and b (s in 0..1); arc lifts the eye along the way (m). turn: the
+    expected image rotation (rad); the actual one is the equivalent angle nearest to it, so a
+    move whose ends face nearly opposite ways keeps one direction of turn from frame to frame."""
     eye = a.eye + (b.eye - a.eye) * s + np.array([0, 0, arc * math.sin(math.pi * s)])
     target = a.target + (b.target - a.target) * s
     f = math.exp(math.log(a.f) + (math.log(b.f) - math.log(a.f)) * s)
-    return Camera(eye, target, f, a.w, a.h)
+    dyaw = (b.yaw_up - a.yaw_up + math.pi) % (2 * math.pi) - math.pi
+    if turn is not None:
+        dyaw += 2 * math.pi * round((turn - dyaw) / (2 * math.pi))
+    return Camera(eye, target, f, a.w, a.h, a.yaw_up + dyaw * s)
 
 
 # --------------------------------------------------------------------------------------- splatter

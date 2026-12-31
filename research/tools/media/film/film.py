@@ -37,6 +37,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import text as T  # noqa: E402
 import views as V  # noqa: E402
+import core  # noqa: E402
 from core import Camera, Run, ease, lerp_camera  # noqa: E402
 
 W, H = 1920, 1080
@@ -130,7 +131,7 @@ def top_camera(run, t, spec):
     yaw = math.radians(spec.get('yaw', 90.0))  # direction the image's "up" points to (world)
     eye = p + np.array([-back * math.cos(yaw), -back * math.sin(yaw), h])
     target = p
-    return Camera(eye, target, 0.5 * W / math.tan(math.radians(fov) / 2))
+    return Camera(eye, target, 0.5 * W / math.tan(math.radians(fov) / 2), yaw_up=yaw)
 
 
 def resolve_camera(run, spec, t):
@@ -156,7 +157,11 @@ def shot_camera(run, shot, local, t):
         return a, ca
     if s >= 1:
         return b, cb
-    return lerp_camera(a, b, s, arc=mv.get('arc', 0.0)), False
+    if 'turn' not in mv:  # fixed once per move, from both ends at the shot's start
+        a0, _ = resolve_camera(run, mv['from'], shot['sim0'])
+        b0, _ = resolve_camera(run, mv['to'], shot['sim0'])
+        mv['turn'] = (b0.yaw_up - a0.yaw_up + math.pi) % (2 * math.pi) - math.pi
+    return lerp_camera(a, b, s, arc=mv.get('arc', 0.0), turn=mv['turn']), False
 
 
 # ------------------------------------------------------------------------------------ render
@@ -198,11 +203,15 @@ def render_view(run, shot, local, t):
         if view == 'obstacles':
             m = shot.get('mix', {'start': 0, 'dur': 0.01})
             mix = ease((local - m.get('start', 0)) / max(1e-3, m.get('dur', 1.0)))
-        frame, depth = V.render_points(run, t, cam, mode='class' if mix > 0 else 'height', mix=mix,
+        radial = None
+        if view == 'obstacles' and shot.get('mix', {}).get('radial'):
+            radial = mix * shot['mix']['radial']
+        frame, depth = V.render_points(run, t, cam, mode='class' if mix > 0 else 'height', mix=mix, mix_radius=radial,
                                        rover=is_chase and run.depth(t) is None,
                                        fresh_s=shot.get('fresh', 0.6) if view == 'cloud' else 0.3)
     elif view == 'cost':
-        frame, depth = V.render_cost(run, t, cam, rover=is_chase and run.depth(t) is None)
+        frame, depth = V.render_cost(run, t, cam, rover=is_chase and run.depth(t) is None,
+                                     fog_amount=0.6 * float(np.clip((14.0 - (cam.eye[2] - run.home[2])) / 8.0, 0, 1)))
     else:
         raise ValueError(view)
     layer = V.Layer(cam)
@@ -233,7 +242,9 @@ def disc(run, layer, spec, alpha=1.0):
     r = spec.get('radius', 8.0)
     a = np.linspace(0, 2 * np.pi, 1400, endpoint=False)
     xy = np.c_[c[0] + r * np.cos(a), c[1] + r * np.sin(a)]
-    layer.add(np.c_[xy, run.ground_z(xy) + 0.05], np.array([236, 206, 60], np.float32), 0.03, alpha=0.8 * alpha, min_px=2)
+    dash = (np.arange(len(a)) // 14) % 2 == 0  # dashed, light: not to be read as a plan or a cost
+    layer.add(np.c_[xy, run.ground_z(xy) + 0.05][dash], np.array([235, 228, 226], np.float32), 0.03,
+              alpha=0.75 * alpha, min_px=2)
     hm = np.c_[c[0] + 0.35 * np.cos(a[::10]), c[1] + 0.35 * np.sin(a[::10])]
     layer.add(np.c_[hm, run.ground_z(hm) + 0.04], np.array([240, 240, 240], np.float32), 0.025, alpha=0.9 * alpha)
 
@@ -307,17 +318,50 @@ def texts(frame, shot, local):
                text_alpha(local, dur, 0.8, st, en))
 
 
+def pulse(run, prev, shot, local, t, frame, tr):
+    """Reveal the new view in a ring spreading from the rover over the ground (a LiDAR pulse)."""
+    pframe, pdepth = render_view(run, prev, prev['dur'], t)
+    cam, _ = shot_camera(run, shot, local, t)
+    d = run.depth(t) if pdepth is None else pdepth
+    if d is None:
+        a = ease(local / tr.get('dur', 1.5))
+        return cv2.addWeighted(pframe, 1 - a, frame, a, 0)
+    d = cv2.resize(d.astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST)
+    vs, us = np.mgrid[0:H, 0:W]
+    rays = cam.rays(us.astype(np.float32) + 0.5, vs.astype(np.float32) + 0.5)
+    zc = rays @ cam.R[2]
+    dd = np.where(np.isfinite(d), d, 200.0)
+    pts = cam.eye + rays * (dd / np.maximum(zc, 1e-3))[..., None]
+    rover = run.est_pose(t)[:2, 3]
+    dist = np.linalg.norm(pts[..., :2] - rover, axis=-1)
+    dist[~np.isfinite(d)] = tr.get('sky', 60.0)  # sky goes last
+    r = ease(local / tr.get('dur', 1.5)) * tr.get('radius', 40.0)
+    m = np.clip((r - dist) / 1.0, 0, 1)[..., None]
+    band = np.exp(-((dist - r) / 0.45) ** 2)[..., None] * (r > 0.2) * (1 - local / tr.get('dur', 1.5))
+    out = pframe.astype(np.float32) * (1 - m) + frame.astype(np.float32) * m
+    out += band * np.array([255, 235, 120], np.float32) * 0.7
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 def render_frame(tl, i):
     run = RUN
     k, shot, local, t = tl.at(i)
     frame, _ = render_view(run, shot, local, t)
     tr = shot.get('in', {'type': 'cut'})
-    if k > 0 and tr.get('type') == 'dissolve' and local < tr.get('dur', 1.0):
+    if k > 0 and tr.get('type') == 'pulse' and local < tr.get('dur', 1.5):
+        frame = pulse(run, tl.shots[k - 1], shot, local, t, frame, tr)
+    elif k > 0 and tr.get('type') == 'dissolve' and local < tr.get('dur', 1.0):
         prev = tl.shots[k - 1]
         plocal = prev['dur'] + local
         pframe, _ = render_view(run, prev, min(plocal, prev['dur']), t)
         a = ease(local / tr.get('dur', 1.0))
-        frame = cv2.addWeighted(pframe, 1 - a, frame, a, 0)
+        if prev['view'] == 'card' and shot['view'] == 'card':  # text over text: dip through the background
+            bg = np.full_like(frame, 0)
+            bg[:] = np.array(core.BG).reshape(1, 1, 3).astype(np.uint8)
+            frame = cv2.addWeighted(pframe, 1 - 2 * a, bg, 2 * a, 0) if a < 0.5 else \
+                cv2.addWeighted(bg, 2 - 2 * a, frame, 2 * a - 1, 0)
+        else:
+            frame = cv2.addWeighted(pframe, 1 - a, frame, a, 0)
         # text of the outgoing shot fades with it
     speed = shot.get('speed', 1.0)
     if shot['view'] != 'card':

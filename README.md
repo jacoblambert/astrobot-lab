@@ -1,4 +1,4 @@
-<img src="docs/media/hero-0.2.jpg" width="100%" alt="Astrobot 0.2: the rover in a rock field in the simulator, seen from two cameras, above the cost map it built and the path it follows.">
+<img src="docs/media/hero-0.2.jpg" width="100%" alt="Astrobot 0.2: one moment of a drive through a rock field, cut in three bands from the same camera: the simulator, the rover's LiDAR map with rocks marked as obstacles, and its cost map with the planned path and the goal.">
 
 <p align="center">
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v0.2.0-2dd4bf" alt="Release v0.2.0"></a>
@@ -15,8 +15,8 @@ is C++ that builds on [Space ROS](https://space.ros.org) alone.
 > [!NOTE]
 > 0.2 is a simulation release: nothing runs on hardware yet.
 
-<img src="docs/media/demo-0.2.webp" width="100%" alt="The rover drives between rocks; below, the cost map it builds, with rocks from 7 cm marked lethal, and the path it follows.">
-<p align="center"><sub>explore_radius on the rough world (rocks from 3 cm up), rover running from the Space ROS core image, 8× speed. Rings mark the simulator's rocks; the map and the path use no ground truth.</sub></p>
+<img src="docs/media/demo-0.2.webp" width="100%" alt="The rover drives toward a goal between rocks in the simulator; the view then turns into the rover's own LiDAR map from the same camera, then into the obstacles it finds in that map, in red, with the goal, the planned path and its track.">
+<p align="center"><sub>A goal on the rough world (rocks from 3 cm up), rover running from the Space ROS core image, 8× speed: the simulator, the rover's own LiDAR map, then the rocks it marks as obstacles. Overlays are drawn after the run from the rover's recorded topics. Full films (waypoints, exploration) are on the <a href="https://github.com/Open-Space-Systems/astrobot-lab/releases/tag/v0.2.0">release page</a>.</sub></p>
 
 ## Architecture
 

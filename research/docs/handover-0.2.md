@@ -164,6 +164,19 @@ Nav2, the layered terrain). They are kept for reference and many no longer run.
      everything seen, simulator rocks ringed by how the map classed them. `VIDEO_GAMMA=1.2` for
      regolith footage. `rough_video.py` is the same layout with accumulated LiDAR points instead
      of the cost map.
+- **Release films** (`research/tools/media/film`, plan in `research/docs/media-0.2-plan.md`):
+  1. `capture_film.sh <hero|explore> [seed]`: one chase camera with depth (`QUALITY=final` 1080p
+     15 Hz, `probe` 540p 5 Hz), regolith ground, the core image, a recorder; `hero` sends a fixed
+     six-goal route with `demo_goals.py`, `explore` runs scored `explore_radius`. Archives to the SSD.
+  2. `film/extract.sh <run>`: `rough_extract.py` in a throwaway container (adds `viz/events.jsonl`
+     and `viz/lio_status.json`).
+  3. `film.py edits/<film>.json out.mp4 --workers 3`: renders an edit list of shots (simulator,
+     LiDAR points, obstacles, cost map, cards) all from the recorded chase camera, so views
+     dissolve with the same framing; camera moves (crane to a top view), lower thirds, HUD. The
+     simulator grade is in `core.grade` (no gamma lift). `--review "t1,t2" sheet.jpg` renders a
+     contact sheet. About 1.5 GB of memory per worker.
+  4. `banner.py <run> <t> out.jpg` (README banner) and `release_media.sh` (release encodes,
+     posters, `docs/media/hero-0.2.jpg` and `demo-0.2.webp`).
 - **Costs measured**: 1080p at 10 and 20 Hz fits the 8 GB GPU (6.4 GB) at about 0.2 to 0.3 of
   real time, against 0.4 at 960x540. The regolith material is the main visual gain.
 - **Foxglove**: port 8765 is forwarded from `astrobot-dev`; no 0.2 layout is maintained.
@@ -194,7 +207,7 @@ resetting the tracker's no-progress clock (24-minute stall), rover boxed between
 planner unable to leave a clearance band, stacked goal tolerances missing home, home taken before
 the first map correction.
 
-## 7. Commits (branch dev/v0.1)
+## 7. Commits (branch dev/v0.2; made on dev/v0.1 and moved, dev/v0.1 is back at the 0.1 release 7931460)
 
 | Commit | Content |
 |---|---|
@@ -224,6 +237,10 @@ SSD folder `/media/jacoblambert/6c8aadd0-9332-4357-aea4-437b6aadef261/astrobot-l
 | `terrain/` | Replay outputs and score tables (`baseline.jsonl`, `groundmap.jsonl`, `rocks/`, `cost7/`, `rough/`) |
 | `runs/` | Archived missions. `20261230-172426-seed411-explore_radius` is the hero run (bag, camera frames, `viz/`) |
 | `media/` | Videos: `astrobot-0.2-hero-seed411.mp4`, `astrobot-0.2-closeup-seed411.mp4`, earlier ones |
+| `runs/20261230-233344-seed411-teleop_click` | Film hero capture: six goals, 6/6, 93 m, 0 contacts |
+| `runs/20261231-000237-seed411-explore_radius` | Film explore capture: PASS, 77 % coverage, 0.12 m from home, 0 contacts |
+| `film/` | `cache/` (voxel maps per run), `out/` (film masters and frames, `banner.jpg`) |
+| `release/v0.2.0/` | Release encodes and posters (`release_media.sh`) |
 
 `runs/` in the repository holds only the run in progress; archive with
 `rsync -a runs/<name> <ssd>/runs/ && docker exec astrobot-dev rm -rf /runs/<name>`. The dev

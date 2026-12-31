@@ -183,9 +183,13 @@ def overlays(run, t, cam, layer, show_goal=True, show_path=True, show_trail=True
                 continue
             xy = np.array([pg['x'], pg['y']])
             z = float(z_of(xy[None])[0])
-            a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-            ring = np.c_[xy[0] + 0.18 * np.cos(a), xy[1] + 0.18 * np.sin(a), np.full(48, z + 0.03)]
-            layer.add(ring, GOLD * 0.8, 0.02, alpha=0.75, min_px=1)
+            many = len(run.goals) > 10  # a long mission: small, quiet markers
+            rr, rd, al = (0.16, 0.0, 0.55) if many else (0.32, 0.08, 0.9)
+            a = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+            ring = np.c_[xy[0] + rr * np.cos(a), xy[1] + rr * np.sin(a), np.full(96, z + 0.03)]
+            if rd > 0:
+                ring = np.r_[ring, np.c_[xy[0] + rd * np.cos(a[::6]), xy[1] + rd * np.sin(a[::6]), np.full(16, z + 0.03)]]
+            layer.add(ring, GOLD * 0.9, 0.025 if many else 0.03, alpha=al, min_px=1 if many else 2)
     if show_goal and g is not None:
         xy = np.array([g['x'], g['y']])
         z = float(z_of(xy[None])[0])
@@ -236,7 +240,7 @@ def colour_height(pts, base_z):
 
 
 def render_points(run, t, cam, mode='height', fresh_s=0.6, history=None, ss=SS, mix=1.0,
-                  rover=True, extra=None, fog_far=30.0):
+                  rover=True, extra=None, fog_far=30.0, mix_radius=None):
     """mode: height | class; mix blends class colours over height colours (0..1) for transitions."""
     c = cam.scaled(ss)
     pts, _ = run.map_points(t, None if history is None else t - history)
@@ -254,7 +258,8 @@ def render_points(run, t, cam, mode='height', fresh_s=0.6, history=None, ss=SS, 
         cls *= 0.75
         costly = (cost > 0) & (cost < 100)
         k = np.clip(cost.astype(np.float32) / 90, 0, 1)[:, None]
-        cls[costly] = (COSTLY_LO + (COSTLY_HI - COSTLY_LO) * k)[costly]
+        w = 0.35 + 0.55 * k
+        cls[costly] = (cls * (1 - w) + (COSTLY_LO + (COSTLY_HI - COSTLY_LO) * k) * w)[costly]
         leth = cost == 100
         cls[leth] = LETHAL
         cls[leth & (reason == 4)] = SLOPE
@@ -263,7 +268,14 @@ def render_points(run, t, cam, mode='height', fresh_s=0.6, history=None, ss=SS, 
         # rock stays ground-coloured
         flat = above < 0.025
         cls[flat & leth] = cls[flat & leth] * 0.35 + GROUND_LO * 0.65
-        col = col * (1 - mix) + cls * mix
+        if mix_radius is not None:
+            # the verdict spreads out from the rover: per-point mix by distance
+            dxy = np.linalg.norm(pts[:, :2] - pose[:2, 3], axis=1)
+            m = np.clip((mix_radius - dxy) / 1.2, 0, 1)[:, None]
+            front = np.exp(-((dxy - mix_radius) / 0.35) ** 2)[:, None] * (mix_radius > 0.1)
+            col = col * (1 - m) + cls * m + front * np.array([60, 60, 40], np.float32)
+        else:
+            col = col * (1 - mix) + cls * mix
     img, depth = splat(c, pts, col, 0.016, min_px=1, max_px=6 * ss)
     if len(fresh):
         f = np.clip(1 - (t - st) / fresh_s, 0, 1)[:, None] ** 1.5
@@ -280,7 +292,7 @@ def render_points(run, t, cam, mode='height', fresh_s=0.6, history=None, ss=SS, 
     return finish(img, ss), depth[::ss, ::ss]
 
 
-def render_cost(run, t, cam, ss=SS, rover=True, sub=2, alpha=1.0, under=None, rings=0.0):
+def render_cost(run, t, cam, ss=SS, rover=True, sub=2, alpha=1.0, under=None, rings=0.0, fog_amount=0.6):
     """The cost of everything seen, draped on the map's own ground estimate, hillshaded."""
     c = cam.scaled(ss)
     mos = run.mosaic().advance(t)
@@ -296,7 +308,9 @@ def render_cost(run, t, cam, ss=SS, rover=True, sub=2, alpha=1.0, under=None, ri
     col = FREE * shade
     costly = (cost > 0) & (cost < 100)
     k = np.clip(cost.astype(np.float32) / 90, 0, 1)[:, None]
-    col[costly] = ((COSTLY_LO + (COSTLY_HI - COSTLY_LO) * k) * (0.75 + 0.25 * shade))[costly]
+    amber = (COSTLY_LO + (COSTLY_HI - COSTLY_LO) * k) * (0.75 + 0.25 * shade)
+    w = 0.30 + 0.55 * k  # low costs stay close to the ground colour
+    col[costly] = (FREE * shade * (1 - w) + amber * w)[costly]
     leth = cost == 100
     col[leth] = LETHAL
     col[leth & (reason == 4)] = SLOPE
@@ -314,7 +328,8 @@ def render_cost(run, t, cam, ss=SS, rover=True, sub=2, alpha=1.0, under=None, ri
         rp, rc = rover_box(run.est_pose(t))
         img, depth = splat(c, rp, rc, 0.03, min_px=2, max_px=12, img=img, depth=depth)
     edl(img, depth, radius=ss, strength=0.8)
-    fog(img, depth, near=12.0, far=45.0, amount=0.6)
+    if fog_amount > 0:
+        fog(img, depth, near=12.0, far=45.0, amount=fog_amount)
     return finish(img, ss), depth[::ss, ::ss]
 
 

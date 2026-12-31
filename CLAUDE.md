@@ -13,8 +13,9 @@ research/docs/roadmap-0.2.md the plan, research/docs/implementation/0.2-progress
 ## Rules
 
 - The user manages git: never commit, tag, push or branch. Prepare a script instead.
-- Branches: `dev/v0.1` holds everything, research and debug tooling under `research/`; `main`
+- Branches: `dev/v0.2` holds everything, research and debug tooling under `research/`; `main`
   is cut from it without `research/` (research/scripts/cut_release.sh, run by the user).
+  `dev/v0.1` stays at the 0.1 release state (7931460).
 - Simulator teardown: `docker compose stop astrobot-sim && docker compose rm -f astrobot-sim`.
   Never `docker compose down` (it would remove astrobot-dev too).
 - `OMNILRS_GT_TF_ENABLED=false` for every SLAM/nav run (SLAM owns map -> odom).

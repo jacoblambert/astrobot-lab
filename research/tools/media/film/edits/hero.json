@@ -1,0 +1,290 @@
+{
+ "run": "/media/jacoblambert/6c8aadd0-9332-4357-aea4-437b6aadef261/astrobot-lab/runs/20261230-233344-seed411-teleop_click",
+ "fps": 30,
+ "shots": [
+  {
+   "name": "title",
+   "view": "isaac",
+   "dur": 6,
+   "speed": 1.5,
+   "t0": 18,
+   "hud": false,
+   "tag": null,
+   "title": {
+    "big": "ASTROBOT",
+    "ver": "0.2",
+    "sub": "An autonomous lunar rover \u00b7 rebuilt on Space ROS",
+    "at": [
+     0.3,
+     5.2
+    ]
+   }
+  },
+  {
+   "name": "leg1 isaac",
+   "view": "isaac",
+   "dur": 9,
+   "speed": 8,
+   "lower": [
+    "Six goals across a rock field",
+    "gold: the goal \u00b7 cyan: its plan \u00b7 white: its track"
+   ],
+   "lower_at": [
+    0.4,
+    8.4
+   ]
+  },
+  {
+   "name": "leg2 cloud",
+   "view": "cloud",
+   "dur": 9,
+   "speed": 8,
+   "in": {
+    "type": "pulse",
+    "dur": 2.0,
+    "radius": 36
+   },
+   "lower": [
+    "What it sees",
+    "LiDAR sweeps placed by its own SLAM \u00b7 no GPS, no position fixes"
+   ],
+   "lower_at": [
+    1.6,
+    8.6
+   ],
+   "legend": "cloud",
+   "legend_at": [
+    1.8,
+    8.6
+   ]
+  },
+  {
+   "name": "leg2 obstacles",
+   "view": "obstacles",
+   "dur": 9,
+   "speed": 8,
+   "mix": {
+    "start": 0.2,
+    "dur": 2.4,
+    "radial": 30
+   },
+   "lower": [
+    "What it calls an obstacle",
+    "anything standing 7 cm or more above its own ground estimate"
+   ],
+   "lower_at": [
+    0.8,
+    8.6
+   ],
+   "legend": "obstacles",
+   "legend_at": [
+    1.2,
+    8.6
+   ],
+   "overlays": {
+    "path": true
+   }
+  },
+  {
+   "name": "leg3 cost",
+   "view": "cost",
+   "dur": 9,
+   "speed": 8,
+   "in": {
+    "type": "dissolve",
+    "dur": 1.2
+   },
+   "lower": [
+    "Where it can drive",
+    "lethal in red, costly in amber; the plan threads between"
+   ],
+   "lower_at": [
+    1.0,
+    8.6
+   ],
+   "legend": "cost",
+   "legend_at": [
+    1.2,
+    8.6
+   ]
+  },
+  {
+   "name": "crane up",
+   "view": "cost",
+   "dur": 9,
+   "speed": 10,
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "move": {
+     "from": "chase",
+     "to": {
+      "top": {
+       "center": "rover",
+       "height": 24
+      }
+     },
+     "start": 0.2,
+     "dur": 3.6,
+     "arc": 2.5
+    }
+   },
+   "lower": [
+    "Its map, built on the move",
+    "every patch of ground it has seen, and the track it drove"
+   ],
+   "lower_at": [
+    3.0,
+    8.6
+   ]
+  },
+  {
+   "name": "overview rings",
+   "view": "cost",
+   "dur": 9,
+   "speed": 6,
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "move": {
+     "from": {
+      "top": {
+       "center": "rover",
+       "height": 24
+      }
+     },
+     "to": {
+      "top": {
+       "center": [
+        19.2,
+        20.3
+       ],
+       "height": 50
+      }
+     },
+     "start": 0,
+     "dur": 3.0
+    }
+   },
+   "rings": {
+    "start": 3.2,
+    "dur": 1.6
+   },
+   "lower": [
+    "Checked against the simulator's rocks",
+    "rings: every real rock of 7 cm or more \u00b7 green: lethal in the rover's map"
+   ],
+   "lower_at": [
+    3.4,
+    8.7
+   ],
+   "legend": "rings",
+   "legend_at": [
+    3.6,
+    8.7
+   ]
+  },
+  {
+   "name": "crane down",
+   "view": "cost",
+   "dur": 4,
+   "speed": 6,
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "move": {
+     "from": {
+      "top": {
+       "center": [
+        19.2,
+        20.3
+       ],
+       "height": 50
+      }
+     },
+     "to": "chase",
+     "start": 0,
+     "dur": 3.9,
+     "arc": 3
+    }
+   }
+  },
+  {
+   "name": "home",
+   "view": "isaac",
+   "dur": 10,
+   "speed": 6,
+   "in": {
+    "type": "dissolve",
+    "dur": 1.0
+   },
+   "overlays": {
+    "past": true
+   },
+   "lower": [
+    "Goal 6: back home",
+    "93 m driven \u00b7 no rock touched \u00b7 SLAM 1 cm from the truth at the end"
+   ],
+   "lower_at": [
+    1.5,
+    9.5
+   ]
+  },
+  {
+   "name": "results",
+   "view": "card",
+   "dur": 6,
+   "in": {
+    "type": "dissolve",
+    "dur": 0.8
+   },
+   "card": {
+    "kicker": "MEASURED AGAINST THE SIMULATOR'S GROUND TRUTH",
+    "title": "Six goals, 93 m, no rock touched.",
+    "metrics": [
+     [
+      "6/6",
+      "",
+      "goals reached"
+     ],
+     [
+      "93",
+      "m",
+      "driven"
+     ],
+     [
+      "1.0",
+      "cm",
+      "SLAM error at the end"
+     ],
+     [
+      "0",
+      "",
+      "rock contacts"
+     ]
+    ],
+    "foot": "SLAM 14 ms per LiDAR sweep on a laptop CPU, no GPU \u00b7 rover software in the Space ROS core image<br>One demonstration run on the rough world (seed 411) \u00b7 simulation \u00b7 overlays drawn after the run"
+   }
+  },
+  {
+   "name": "end",
+   "view": "card",
+   "dur": 4,
+   "in": {
+    "type": "dissolve",
+    "dur": 0.8
+   },
+   "card": {
+    "kicker": "OPEN SOURCE \u00b7 APACHE-2.0",
+    "title": "Astrobot 0.2",
+    "sub": "github.com/Open-Space-Systems/astrobot-lab"
+   }
+  }
+ ]
+}

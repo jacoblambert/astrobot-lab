@@ -59,8 +59,8 @@ def main():
     grid_cost, grid_reason = [], []
     path_t, path_xy, path_n, corr = [], [], [], []
     first = ['/gt/base_link_pose', ns + '/lio/registered_sweep', ns + '/follow_path/path',
-             ns + '/lio/keyframe_correction', ns + '/exploration/events']
-    events = []
+             ns + '/lio/keyframe_correction', ns + '/exploration/events', ns + '/lio/status']
+    events, lio = [], []
     ground = [ns + '/groundmap/local', ns + '/groundmap/status']
     import itertools
     stream = reader(args.bag, first + ground) if not args.grids_bag else itertools.chain(
@@ -102,6 +102,10 @@ def main():
             path_n.append(len(xy))
         elif topic == ns + '/lio/keyframe_correction':
             corr.append([stamp(msg.header)] + pose7(msg.map_from_odom))
+        elif topic == ns + '/lio/status':
+            lio.append(dict(t=stamp(msg.header), state=int(msg.state), update_ms=float(msg.update_ms),
+                            keyframes=int(msg.keyframes), closures=int(msg.closures_accepted),
+                            rejected=int(msg.closures_rejected), matched=int(msg.matched_points)))
         elif topic == ns + '/exploration/events':
             try:
                 events.append(json.loads(msg.data))
@@ -121,6 +125,8 @@ def main():
              path_xy=np.concatenate(path_xy) if path_xy else np.zeros((0, 2), np.float32),
              corrections=np.array(corr).reshape(-1, 8))
     json.dump(status, open(os.path.join(args.out, 'status.json'), 'w'))
+    if lio:
+        json.dump(lio, open(os.path.join(args.out, 'lio_status.json'), 'w'))
     if events:
         with open(os.path.join(args.out, 'events.jsonl'), 'w') as f:
             f.writelines(json.dumps(e) + '\n' for e in events)

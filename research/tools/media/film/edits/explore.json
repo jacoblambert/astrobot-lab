@@ -1,0 +1,254 @@
+{
+ "run": "/media/jacoblambert/6c8aadd0-9332-4357-aea4-437b6aadef261/astrobot-lab/runs/20261231-000237-seed411-explore_radius",
+ "fps": 30,
+ "shots": [
+  {
+   "name": "mission card",
+   "view": "card",
+   "dur": 4.5,
+   "card": {
+    "kicker": "MISSION \u00b7 EXPLORE AN AREA",
+    "title": "Cover 70 % of the ground within 8 m,<br>then come home.",
+    "sub": "The rover chooses every goal itself. It has no position fixes: the only map it has is the one it builds."
+   }
+  },
+  {
+   "name": "start",
+   "view": "isaac",
+   "dur": 8,
+   "speed": 6,
+   "t0": 18,
+   "in": {
+    "type": "dissolve",
+    "dur": 1.0
+   },
+   "disc": {
+    "center": "home",
+    "radius": 8
+   },
+   "overlays": {
+    "past": true
+   },
+   "lower": [
+    "It picks its next goal",
+    "gold: the goal \u00b7 cyan: its plan \u00b7 dashed ring: the 8 m mission area"
+   ],
+   "lower_at": [
+    1.2,
+    7.6
+   ]
+  },
+  {
+   "name": "crane up",
+   "view": "cost",
+   "dur": 5,
+   "speed": 10,
+   "disc": {
+    "center": "home",
+    "radius": 8
+   },
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "move": {
+     "from": "chase",
+     "to": {
+      "top": {
+       "center": [
+        20.0,
+        18.6
+       ],
+       "height": 36
+      }
+     },
+     "start": 0.0,
+     "dur": 4.2,
+     "arc": 3
+    }
+   },
+   "in": {
+    "type": "dissolve",
+    "dur": 1.0
+   }
+  },
+  {
+   "name": "timelapse",
+   "view": "cost",
+   "dur": 15,
+   "speed": 40,
+   "disc": {
+    "center": "home",
+    "radius": 8
+   },
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "top": {
+     "center": [
+      20.0,
+      18.6
+     ],
+     "height": 36
+    }
+   },
+   "lower": [
+    "Goal after goal",
+    "every goal chosen by the rover \u00b7 its track in white \u00b7 its map growing"
+   ],
+   "lower_at": [
+    0.6,
+    14.4
+   ]
+  },
+  {
+   "name": "rings",
+   "view": "cost",
+   "dur": 5.5,
+   "speed": 6,
+   "disc": {
+    "center": "home",
+    "radius": 8
+   },
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "top": {
+     "center": [
+      20.0,
+      18.6
+     ],
+     "height": 36
+    }
+   },
+   "rings": {
+    "start": 0.4,
+    "dur": 1.4
+   },
+   "legend": "rings",
+   "legend_at": [
+    0.6,
+    5.2
+   ],
+   "lower": [
+    "Checked against the simulator's rocks",
+    "green: a real rock of 7 cm or more, lethal in the rover's map"
+   ],
+   "lower_at": [
+    0.6,
+    5.2
+   ]
+  },
+  {
+   "name": "crane down",
+   "view": "cost",
+   "dur": 4,
+   "speed": 6,
+   "disc": {
+    "center": "home",
+    "radius": 8
+   },
+   "overlays": {
+    "trail": true,
+    "past": true
+   },
+   "cam": {
+    "move": {
+     "from": {
+      "top": {
+       "center": [
+        20.0,
+        18.6
+       ],
+       "height": 36
+      }
+     },
+     "to": "chase",
+     "start": 0.0,
+     "dur": 3.9,
+     "arc": 3
+    }
+   }
+  },
+  {
+   "name": "home",
+   "view": "isaac",
+   "dur": 8.5,
+   "speed": 6,
+   "in": {
+    "type": "dissolve",
+    "dur": 1.0
+   },
+   "disc": {
+    "center": "home",
+    "radius": 8
+   },
+   "overlays": {
+    "past": true
+   },
+   "lower": [
+    "Coverage reached: back to base",
+    "77 % covered (goal 70 %) \u00b7 stopped 0.12 m from where it started"
+   ],
+   "lower_at": [
+    1.4,
+    8.0
+   ]
+  },
+  {
+   "name": "results",
+   "view": "card",
+   "dur": 6,
+   "in": {
+    "type": "dissolve",
+    "dur": 0.8
+   },
+   "card": {
+    "kicker": "SCORED BY THE EVALUATOR, AGAINST GROUND TRUTH",
+    "title": "Area covered, back at base.",
+    "metrics": [
+     [
+      "77",
+      "%",
+      "covered (goal 70 %)"
+     ],
+     [
+      "0.12",
+      "m",
+      "from base"
+     ],
+     [
+      "106",
+      "m",
+      "driven"
+     ],
+     [
+      "0",
+      "",
+      "rock contacts"
+     ]
+    ],
+    "foot": "37 goals, all chosen by the rover \u00b7 SLAM 18 ms per LiDAR sweep on a laptop CPU, no GPU<br>One demonstration run on the rough world (seed 411) \u00b7 rover in the Space ROS core image \u00b7 simulation"
+   }
+  },
+  {
+   "name": "end",
+   "view": "card",
+   "dur": 3.5,
+   "in": {
+    "type": "dissolve",
+    "dur": 0.8
+   },
+   "card": {
+    "kicker": "OPEN SOURCE \u00b7 APACHE-2.0",
+    "title": "Astrobot 0.2",
+    "sub": "github.com/Open-Space-Systems/astrobot-lab"
+   }
+  }
+ ]
+}
