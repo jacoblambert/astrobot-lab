@@ -1,0 +1,18 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: SIM-01
+    status: planned
+    module: "M9"
+    origin: audit-0.1
+    text: "Diagnostics progress tracking needs a 0.10 m drop between consecutive feedback messages and uses wall time: false \"no progress\" and stall alarms"
+    test: "4 mm decrements keep progress fresh; sim-time dt"
+  - id: SIM-02
+    status: planned
+    module: "M9"
+    origin: audit-0.1
+    text: "Synthetic RTK range is measured from the map origin, 55 m from spawn: sigma about 7.5 cm at spawn, docs read as 2 cm"

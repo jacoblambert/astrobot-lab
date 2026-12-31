@@ -1,0 +1,213 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: GMP-01
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The ground map checks its whole configuration at construction and refuses one it cannot honour (a patch that does not reach patch spacing plus sensor range, zero sizes)"
+  - id: GMP-02
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "No point is stored: a cell keeps the weighted mean, spread, lowest and highest height of its returns in 16 bytes, in the levelled frame of the keyframe its patch was opened at; a slope inside a cell is not counted as thickness"
+  - id: GMP-03
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "A keyframe correction moves the patch anchored to it and rewrites no cell; the composed map follows"
+  - id: GMP-04
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Memory has a fixed ceiling: blocks come from a pool of configured size, and at the ceiling the patch farthest from the rover is let go, never the ground around it"
+  - id: GMP-05
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Memory follows area, not time: ground driven again while the estimate is tied to the map is written to the patch already there"
+  - id: GMP-06
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "With true poses and 10 mm of range noise, the composed ground of the synthetic worlds (flat, slopes of 5 to 20 degrees, rolling ground with rocks, crater, step) is within 5 mm RMS and 10 mm at 95 % of the true ground, 5 mm thick, and patches agree at their seams within 10 mm"
+  - id: GMP-07
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Three laps of a 50 m loop hold no more memory than one lap (within 10 %)"
+  - id: GMP-08
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "With astrobot_lio in front (IMU with biases, 10 mm of LiDAR noise) the map of a 50 m loop closed at home is at most 5 mm thick, within 20 mm RMS of the true ground, and its patches agree within 20 mm"
+  - id: GMP-09
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "A map built on drifting poses and then corrected keyframe by keyframe matches the map built on the corrected poses directly (within 4 mm RMS); the correction of a 50 m loop takes less than 5 ms and rewrites no cell"
+  - id: GMP-10
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The ground at a cell is a plane fitted to the cells around it, reweighted so that what stands above the ground stops lifting it: under a rock on a slope the ground is the slope (within 1 cm on an exact map), the rock's relief is its height, and no ground is given where too little is known around"
+  - id: GMP-11
+    status: active
+    module: "M4"
+    origin: lesson-2026-06-18-seed7-apron
+    text: "On mounds of 0.2 m with 250 rocks seen by the synthetic rover at 10 mm of noise, the ground is within 15 mm (95 %) of the true ground in the open and 40 mm under rocks, at least 90 % of rocks whose top was seen show 60 % of their height as relief, and a 20 m window takes under 20 ms"
+  - id: GMP-12
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Over 2 km (500 m out and back, twice) under a 16 MiB ceiling: memory stays under the ceiling, the time to add a sweep and to compose and estimate the 20 m around the rover does not grow with distance (within 1.5 times the first leg, 30 ms at worst), and the ground within 4 m of the rover stays known and within 10 mm (95 %)"
+  - id: GMP-13
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The map can be composed in the odometry frame, where the patches being written to stay where the odometry put them: a correction of the map does not move the ground around the rover there"
+  - id: GMP-14
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The node publishes the ground around the rover in the odometry frame and the tiles of the map in the map frame; a keyframe correction is applied once all its parts arrived, republishes the tiles it moved and leaves the ground around the rover where it was"
+  - id: GMP-15
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "The node recomposes no more than its budget of tiles per tick, nearest to the rover first, and reports what waits, its memory and its times in its status"
+  - id: GMP-16
+    status: active
+    module: "M4"
+    origin: user-2026-12-28
+    text: "What stands above the ground in a cell is measured from the mean and spread of its returns, not from its single highest return: at 10 mm of range noise no open-ground cell exceeds 0.03 m, rocks of 0.08 m and more are found at a 0.05 m threshold, and two thirds of the 0.06 m rocks at 0.03 m"
+  - id: GMP-17
+    status: active
+    module: "M4"
+    origin: user-2026-12-28
+    text: "Relief is measured from the ground plane fitted around the cell, not from the cell's own ground: a low rock whose cells lie thin and close to the plane keeps its height above the plane"
+  - id: GMP-18
+    status: active
+    module: "M4"
+    origin: user-2026-12-28
+    text: "Cost is a function of the ground estimate alone: free under 0.05 m of relief, 10 degrees of slope and 0.01 m of roughness, rising above them, lethal from 0.07 m of relief (five standard deviations of the map's rock height under the 0.132 m the body clears) or 15 degrees of slope; a cell's cost does not spread to its neighbours"
+  - id: GMP-19
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Ground that falls by more than the lethal step between cells within the drop reach is lethal on both sides"
+  - id: GMP-20
+    status: active
+    module: "M4"
+    origin: roadmap-0.2
+    text: "Unknown cells stay unknown, except within the flank distance of a lethal step or drop, where they are lethal; seen again as ground they are free (nothing of an earlier cost is kept)"
+  - id: GMP-21
+    status: active
+    module: "M4"
+    origin: user-2026-12-28
+    text: "At 10 mm of range noise no open-ground cell is lethal or costly by relief, rocks of 0.15 m and more passed within 5 m are lethal and rocks of 0.06 m and less are not"
+  # From the removed 0.1 terrain package (astrobot_terrain): audit entries still to be closed
+  # against the ground map, one by one.
+  - id: TER-01
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Cost mosaic never downgrades observed ground to unknown: `-1` never overwrites a cell, and Nav2 reads the mosaic. A cell seen as ground from afar stays free when later flagged negative edge, occluded or disconnected. Verified. Deliberate in 0.1 (keeps rocks behind the rover lethal) but it erases the only protection for drop-offs"
+    test: "Mosaic: write 0 (observed), then a hazard-unknown; the window must stop reporting free. Rock-behind-rover case must still stay lethal"
+  - id: TER-02
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Pose ledger never pruned: terrain faults after 32,768 SLAM frames, about 55 min in one epoch, then SLAM restart and map wipe. Verified"
+    test: "3 h of single-frame revisions with a small capacity; no fault"
+  - id: TER-03
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "One pose more than about 200 ms late, or one clock gap, is a permanent fault instead of a deferred projection. Verified"
+    test: "A revision arriving 250 ms late: projections skipped, then recovery, `failed()` false"
+  - id: TER-04
+    status: planned
+    module: "M2, M4"
+    origin: audit-0.1
+    text: "Terrain rejects any revision that changes a past pose (tolerance 1e-10) and 0.1 runs GLIM with optimisation off. A pose-graph correction would fault the terrain. Verified"
+    test: "A revision moving ten past poses by 0.2 m: terrain re-anchors without a fault (see roadmap gap G1)"
+  - id: TER-05
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Policy cells (shadow-lethal 100, gap cost 70) written to the mosaic are never retracted; phantom lethal cells persist"
+    test: "Occupied A with unknown neighbour B, then A = ground: B no longer lethal"
+  - id: TER-06
+    status: planned
+    module: "M4, M5"
+    origin: audit-0.1
+    text: "Terrain maps carry a hard-coded 1 m inflation taper, although `nav2.yaml:214` says they carry none; not a parameter"
+    test: "`navigation_costs` with one occupied cell: documented value 0.5 m away"
+  - id: TER-07
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "`stream_capture_` survives reset: a restarted LiDAR bridge faults every epoch until the node restarts"
+    test: "Capture A, reset, capture B: no fault"
+  - id: TER-08
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "After a fault only the local window is blanked; global and exploration mosaics keep publishing the old map"
+    test: "Node test: fault, then assert what each topic carries"
+  - id: TER-09
+    status: planned
+    module: "M4, M8"
+    origin: audit-0.1
+    text: "Bad parameters fault at first projection, not at startup; padding larger than the body silently clears nothing"
+    test: "Constructor throws on each bad value"
+  - id: TER-10
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "`reset()` accepts the current epoch again, then faults on the next revision"
+    test: "reset(2), revisions 1–3, reset(2), revision 4: defined behaviour"
+  - id: TER-11
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "OpenMP on the projection path never activates at 60 × 60 cells (threshold 4,096); projection is single-threaded"
+    test: "Benchmark asserts the thread-pool behaviour"
+  - id: TER-12
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Integrated chunks retained 5 s and never reused; pose frames pruned only once a projection exists (`reconstructor.cpp:128-143`, `:193`)"
+  - id: TER-13
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Class 20 means both inferred ground and rough measured ground (`layered_terrain.cpp:693`)"
+  - id: TER-14
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Connectivity seed must lie 0.5–2.5 m from the sensor, literals (`layered_terrain.cpp:753-801`)"
+  - id: TER-15
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "`origins_` capped at 4,096 with a stale comment; lifetimes above about 68 s evict silently"
+  - id: TER-16
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Self-return box applies translation only; wrong for a rotated mount (`pipeline.cpp:74-89`)"
+  - id: TER-17
+    status: planned
+    module: "M4 (tiles)"
+    origin: audit-0.1
+    text: "Mosaic clips silently beyond its half extent (`grid_ops.cpp:260`)"
+  - id: TER-18
+    status: planned
+    module: "M4"
+    origin: audit-0.1
+    text: "Messages converted before the epoch gate; `\"map\"` and `\"vlp16\"` hard-coded (`terrain_node.cpp:117`)"

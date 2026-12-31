@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Simulation tooling beside the rover: what the scorer and the console read (XML twin of
+  sim_tooling.launch.py). Not part of the rover and not in its control loop.
+
+    ros2 launch astrobot_sim sim_tooling.launch.xml
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="start_delay" default="15.0"/>
+  <arg name="mosaic_half_extent_m" default="30.0"/>
+  <timer period="$(var start_delay)">
+    <group>
+      <push_ros_namespace namespace="$(var robot_namespace)"/>
+      <node pkg="astrobot_sim" exec="gt_diagnostics" name="diagnostics" output="screen">
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+        <param name="publish_topic" value="diagnostics"/>
+        <param name="period_sec" value="2.0"/>
+        <param name="path_corridor_radius_m" value="0.35"/>
+        <param name="goal_radius_m" value="0.75"/>
+        <param name="progress_timeout_sec" value="35.0"/>
+      </node>
+      <node pkg="astrobot_sim" exec="groundmap_nav2_adapter" output="screen">
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+        <param name="mosaic_half_extent_m" value="$(var mosaic_half_extent_m)" type="float"/>
+      </node>
+      <node pkg="astrobot_localization" exec="lio_adapter" name="lio_adapter" output="screen">
+        <param from="$(find-pkg-share astrobot_lio)/config/lio.yaml"/>
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+        <param name="reset_terrain" value="false"/>
+      </node>
+      <node pkg="astrobot_localization" exec="map_to_odom_tf" name="slam_map_to_odom_tf"
+            output="screen">
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+        <param name="slam_pose_topic" value="slam/pose_corrected"/>
+        <param name="odom_topic" value="odom"/>
+        <param name="map_frame" value="map"/>
+        <param name="odom_frame" value="odom"/>
+        <param name="base_frame" value="base_link"/>
+        <param name="base_offset_x" value="0.264"/>
+        <param name="base_offset_y" value="0.017"/>
+        <param name="base_yaw_offset" value="3.141592653589793"/>
+        <param name="publish_rate_hz" value="30.0"/>
+      </node>
+    </group>
+  </timer>
+</launch>

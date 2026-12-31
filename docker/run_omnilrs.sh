@@ -38,7 +38,7 @@ fi
 # Camera toggle: the camera (RGB+depth, two RTX-raytraced streams) is unused by SLAM/nav
 # and a major GPU load. When disabled (default), stop the camera/depth ROS streams via a
 # very high frameSkipCount. NOTE: we keep the _mono_depth_imu USD because it is the ONLY
-# robot asset that carries the IMU (the camera-free vlp16 USD has no IMU, which GLIM needs).
+# robot asset that carries the IMU (the camera-free vlp16 USD has no IMU, which the SLAM needs).
 CAMERA_RAW="${OMNILRS_CAMERA_ENABLED:-false}"
 CAMERA_DISABLE=""
 case "${CAMERA_RAW,,}" in
@@ -104,10 +104,18 @@ if [[ -n "${ROCKS_OVERRIDE}" ]]; then
   ARGS+=("++environment.rocks_settings.enable=${ROCKS_OVERRIDE}")
 fi
 
+# OmniLRS v4 (Isaac Sim 6.2) takes one robot from cfg/robot/<name>.yaml; the 0.1 fork lists robots in
+# the environment yaml. OMNILRS_ROBOT is set by docker-compose.yml.
+ROBOT_SETTINGS="environment.robots_settings.parameters.0"
+if [[ -n "${OMNILRS_ROBOT:-}" ]]; then
+  ARGS+=("robot=${OMNILRS_ROBOT}")
+  ROBOT_SETTINGS="environment.robots_settings.parameters"
+fi
+
 if [[ -n "${CAMERA_DISABLE}" ]]; then
-  # astrobot_0 is robots_settings.parameters[0]; disable camera + depth ROS streams.
-  ARGS+=("++environment.robots_settings.parameters.0.sensor_settings.camera_frame_skip_count=1000000")
-  ARGS+=("++environment.robots_settings.parameters.0.sensor_settings.depth_frame_skip_count=1000000")
+  # Disable the camera and depth ROS streams of the rover.
+  ARGS+=("++${ROBOT_SETTINGS}.sensor_settings.camera_frame_skip_count=1000000")
+  ARGS+=("++${ROBOT_SETTINGS}.sensor_settings.depth_frame_skip_count=1000000")
 fi
 
 if [[ -n "${ENVIRONMENT_SEED}" ]]; then
@@ -116,6 +124,12 @@ if [[ -n "${ENVIRONMENT_SEED}" ]]; then
     exit 2
   fi
   ARGS+=("++environment.seed=${ENVIRONMENT_SEED}")
+fi
+
+# Capture only: extra Hydra overrides, space separated (e.g. another ground material for a video).
+if [[ -n "${OMNILRS_EXTRA_ARGS:-}" ]]; then
+  read -r -a EXTRA_ARGS <<< "${OMNILRS_EXTRA_ARGS}"
+  ARGS+=("${EXTRA_ARGS[@]}")
 fi
 
 # NVML/nvidia-smi can succeed while CUDA initialization fails (e.g. error 999).

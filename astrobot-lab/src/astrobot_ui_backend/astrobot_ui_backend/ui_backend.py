@@ -43,7 +43,7 @@ from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image, Imu
 from std_msgs.msg import String
 
-from astrobot_interfaces.msg import LocalizationStatus
+from astrobot_interfaces.msg import GroundMapStatus, LocalizationStatus
 
 # Per-goal bookkeeping the event log would drown in (goal_sent already marks each goal).
 QUIET_MISSION_EVENTS = {"goal_accepted", "planner_precheck_started"}
@@ -57,8 +57,9 @@ TRAIL_SPACING_M = 0.1
 TRAIL_LIMIT = 3000
 LOCALIZATION_STATES = ("starting", "healthy", "degraded", "stopping", "reinitializing", "rebuilding", "faulted")
 
-# Terrain layers: global_costmap holds Nav2 costs on the persistent mosaic, exploration_map the
-# observed free/occupied/unknown classes, local_costmap the 6 m window Nav2's local costmap reads.
+# Terrain layers, as occupancy grids made from the ground map by groundmap_nav2_adapter:
+# global_costmap the cost of everything seen, exploration_map the free/occupied/unknown
+# classes, local_costmap the window around the rover.
 TERRAIN_MAPS = {
     "obstacle": "terrain/global_costmap",
     "explore": "terrain/exploration_map",
@@ -99,8 +100,8 @@ def pose_msg_to_dict(msg: PoseStamped) -> dict[str, float]:
     }
 
 
-# GLIM's slam/pose_corrected is the IMU sensor pose: offset and pi-rotated from base_link
-# (astrobot_bringup/config/robot.yaml, and the map_to_odom_tf node in mission.launch.py).
+# slam/pose_corrected (lio_adapter) is the IMU sensor pose: offset and pi-rotated from base_link
+# (astrobot_launch/config/robot.yaml, and the map_to_odom_tf node in sim_tooling.launch.py).
 # Converting at ingestion keeps the displayed rover pose and trajectory in base_link/map coordinates.
 IMU_BASE_X = 0.264
 IMU_BASE_Y = 0.017
@@ -340,7 +341,7 @@ class UiBridgeNode(Node):
             "halfLength": float(self.declare_parameter("footprint_half_length_m", 0.495).value),
             "halfWidth": float(self.declare_parameter("footprint_half_width_m", 0.335).value),
         }
-        # The RTK-anchored map frame is world - home (home_xy as in astrobot_bringup/config/sim.yaml):
+        # The RTK-anchored map frame is world - home (home_xy: the yard's corner in the simulator's world):
         # the GT overlay and the SLAM error use this exact transform.
         home_x, home_y = (float(v) for v in self.declare_parameter("home_xy", [-20.0, -20.0]).value)
         self._gt_to_map_transform = (-home_x, -home_y, 0.0)
@@ -367,14 +368,15 @@ class UiBridgeNode(Node):
         self._rate_names = {topic: name for topic, _, name in RATE_TOPICS} | {"slam/pose_corrected": "SLAM pose Hz"}
         for topic, msg_type, _ in RATE_TOPICS:
             self.create_subscription(msg_type, topic, self._freshness_cb(topic), sensor_qos, raw=True)
-        self.create_subscription(String, "terrain/status", self._terrain_cb, 10)
+        self.create_subscription(GroundMapStatus, "groundmap/status", self._terrain_cb, 10)
         self.create_subscription(LocalizationStatus, "localization/status", self._localization_cb, 10)
         self.create_subscription(String, "exploration/events", self._mission_event_cb, 20)
         self.create_subscription(PoseStamped, "slam/pose_corrected", self._pose_cb, 20)
         self.create_subscription(PoseStamped, "/gt/base_link_pose", self._gt_pose_cb, 10)
         self.create_subscription(PoseStamped, "exploration/selected_goal", self._goal_cb, 10)
         self.create_subscription(PoseArray, "exploration/frontiers", self._candidates_cb, 10)
-        self.create_subscription(Path, "plan", self._plan_cb, 5)
+        # The path being followed (the path tracker keeps the last one for late joiners).
+        self.create_subscription(Path, "follow_path/path", self._plan_cb, 5)
         self.create_subscription(String, "diagnostics", self._diagnostics_cb, 10)
         self.create_subscription(String, "exploration/status", self._mission_cb, 10)
         # The simulator's front camera (run_mission.sh --camera) publishes on /front_camera/mono/rgb;
@@ -501,27 +503,26 @@ class UiBridgeNode(Node):
             self._state.localization = value
             self._touch("localization/status")
 
-    def _terrain_cb(self, msg: String) -> None:
-        try:
-            status = json.loads(msg.data)
-        except json.JSONDecodeError:
-            return
+    def _terrain_cb(self, msg: GroundMapStatus) -> None:
+        # The console's terrain panel predates the ground map: its fields are filled with the
+        # nearest ground-map figures (patches as windows, missed revisions as skipped, dropped
+        # patches as late, map bytes as memory).
         now = time.time()
         sim_now = self.get_clock().now().nanoseconds * 1e-9
-        evidence = status.get("evidence_ns")
-        received = int(status.get("received", 0) or 0)
+        evidence = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
+        received = int(msg.returns_used)
         with self._lock:
             previous = self._state.terrain
             value = {
-                "valid": bool(status.get("valid")),
-                "failure": status.get("failure"),
-                "epoch": status.get("epoch"),
+                "valid": True,
+                "failure": None,
+                "epoch": int(msg.epoch),
                 "received": received,
-                "projected": int(status.get("projected", 0) or 0),
-                "skippedSequences": int(status.get("skipped_sequences", 0) or 0),
-                "lateChunks": int(status.get("late_chunks", 0) or 0),
-                "evidenceLagSec": (sim_now - evidence * 1e-9) if evidence and evidence > 0 and sim_now > 0 else None,
-                "peakRssMib": status.get("peak_process_rss_mib"),
+                "projected": int(msg.patches),
+                "skippedSequences": int(msg.revisions_missed),
+                "lateChunks": int(msg.patches_dropped),
+                "evidenceLagSec": (sim_now - evidence * 1e-9) if evidence > 0 and sim_now > 0 else None,
+                "peakRssMib": float(msg.bytes) / 1048576.0,
                 "stamp": now,
             }
             if previous is not None and previous["valid"] != value["valid"]:
@@ -536,7 +537,7 @@ class UiBridgeNode(Node):
             while chunks and sim_now - chunks[0][0] > RATE_WINDOW_SIM_S:
                 chunks.popleft()
             self._state.terrain = value
-            self._touch("terrain/status")
+            self._touch("groundmap/status")
 
     def _mission_event_cb(self, msg: String) -> None:
         try:

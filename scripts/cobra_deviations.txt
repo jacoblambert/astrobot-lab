@@ -1,0 +1,18 @@
+# Deviations from Cobra's basic rule set, read by scripts/analyze_core.sh.
+#   <rule> <file under astrobot-lab/src, or *> <patterns allowed>   # reason
+# A finding that is not covered here fails scripts/check_core.sh full.
+#
+# Four rules are written for C and match by token. On C++ they report language constructs,
+# not defects, so they are waived for every file:
+Shadow * -      # "function name also used as a variable": every constructor is a function named like its class, and members share names with standard-library functions (at, tile, cell)
+Rval * -        # "inconsistent checking of a return value": matched by name only, across overloads and unrelated functions (clamp, field)
+Braces * -      # "parentheses around binary operators": the & of a reference parameter with a default argument
+SideEffect * -  # "more than one side effect": two default arguments, or two lambda captures, in one parameter list
+#
+# Range-based for loops, which the rules read as a C for statement with a missing clause:
+Condition astrobot_exploration/src/exploration_node.cpp 1
+Empty astrobot_exploration/src/exploration_node.cpp 1
+Condition astrobot_sim_lite/src/sensors.cpp 1
+Empty astrobot_sim_lite/src/sensors.cpp 1
+For astrobot_lio/src/lio_node.cpp 1         # the loop variable `part` and the message field `.part`
+For astrobot_sim_lite/src/world.cpp 1       # the range variable `c` of two successive loops

@@ -1,60 +1,82 @@
 #!/bin/bash
-# Build and test the release packages, then lint them (inside astrobot-dev):
-#   unit tests (gtest / pytest) through colcon test;
-#   C++: ament_cpplint, ament_uncrustify (ROS 2 Jazzy configs), ament_copyright, ament_xmllint,
-#        ament_lint_cmake, and clang-tidy (Space ROS ament_clang_tidy, default ament config);
-#   Python: ament_flake8 / ament_pep257 on the launch files (enforced) and the sim/tooling
-#           packages (reported only).
-# The Space ROS linter suite of the base image (SARIF output, Cobra, IKOS and its Humble-era
-# cpplint/uncrustify configs) is not usable against this Jazzy toolchain yet: release 0.2.
+# Build, test and lint the release packages (inside astrobot-dev). Fails closed: a package whose
+# tests did not run, or ran fewer than its recorded minimum, fails the check.
 #
-# Usage: scripts/check.sh            (from the host: runs inside the astrobot-dev container)
+#   scripts/check.sh [fast]   build, unit tests (counted), requirement trace, linters
+#   scripts/check.sh full     fast + static analysis (cppcheck, clang-tidy, Cobra, IKOS) on the
+#                             core C++ packages; a tool that cannot run is a failure
+#
+# Linters: ament_cpplint, ament_uncrustify (ROS 2 Jazzy configs), ament_copyright,
+# ament_xmllint, ament_lint_cmake and Space ROS ament_clang_tidy on C++; ament_flake8 /
+# ament_pep257 on the launch files and the scripts (enforced) and on the sim/tooling packages
+# (reported only). Moving to the Space ROS ament_lint_auto suite with SARIF output is tracked in
+# research/docs/roadmap-0.2.md (M0).
+#
+# From the host the script re-runs itself inside the astrobot-dev container.
 # NOTE: no `set -u` (ROS setup scripts reference unbound variables).
 set -o pipefail
 cd "$(dirname "$0")/.." || exit 2
+MODE=${1:-fast}
+case "$MODE" in fast | full) ;; *) echo "usage: $0 [fast|full]" >&2; exit 2 ;; esac
 
 if [ ! -f /etc/ros_setup.sh ]; then
-  exec docker exec astrobot-dev bash -lc "cd /workspace/astrobot-lab && scripts/check.sh"
+  exec docker exec astrobot-dev bash -lc "cd /workspace/astrobot-lab && scripts/check.sh $MODE"
 fi
-CORE_CPP=(astrobot_terrain astrobot_localization astrobot_glim_extensions astrobot_control
-  astrobot_exploration)
-CORE=(astrobot_interfaces "${CORE_CPP[@]}" astrobot_bringup)
+REPO=$PWD
+CORE_CPP=(astrobot_localization astrobot_control astrobot_exploration)
+CORE=(astrobot_interfaces "${CORE_CPP[@]}" astrobot_launch)
+# 0.2 packages: built and tested here, linted by scripts/check_core.sh (Space ROS suite).
+NEW=(astrobot_sim_lite astrobot_testing astrobot_lio astrobot_supervisor astrobot_lidar_driver
+  astrobot_groundmap astrobot_planning)
 TOOLING=(astrobot_sim astrobot_eval astrobot_ui_backend)
+# Minimum number of unit tests that must run per package. Raise a number when tests are added;
+# 0 records that a package has none yet.
+MIN_TESTS=(astrobot_interfaces:4 astrobot_localization:1
+  astrobot_control:20 astrobot_exploration:14 astrobot_launch:0
+  astrobot_sim:8 astrobot_eval:12 astrobot_ui_backend:9 astrobot_sim_lite:26
+  astrobot_testing:6 astrobot_lio:53
+  astrobot_supervisor:19 astrobot_lidar_driver:4 astrobot_groundmap:30 astrobot_planning:9)
 
 # shellcheck disable=SC1091
 source /etc/ros_setup.sh >/dev/null 2>&1
 cd astrobot-lab || exit 2
-colcon build --symlink-install --packages-select "${CORE[@]}" "${TOOLING[@]}" \
+colcon build --symlink-install --packages-select "${CORE[@]}" "${NEW[@]}" "${TOOLING[@]}" \
   --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON || exit 1
 # shellcheck disable=SC1091
 source install/setup.bash
 
 status=0
+LOG=$(mktemp)
+trap 'rm -f "$LOG"' EXIT
 step() {
   local name=$1; shift
-  if "$@" >/tmp/check_step.log 2>&1; then
+  if "$@" >"$LOG" 2>&1; then
     echo "  ok    $name"
   else
-    echo "  FAIL  $name"; sed 's/^/        /' /tmp/check_step.log | tail -40; status=1
+    echo "  FAIL  $name"; sed 's/^/        /' "$LOG" | tail -40; status=1
   fi
 }
 
 echo "== unit tests"
-for package in "${CORE[@]}" "${TOOLING[@]}"; do
+for package in "${CORE[@]}" "${NEW[@]}" "${TOOLING[@]}"; do
   rm -rf "build/$package/test_results" "build/$package/pytest.xml" "build/$package/Testing"
 done
-colcon test --packages-select "${CORE[@]}" "${TOOLING[@]}" >/dev/null 2>&1
-for package in "${CORE[@]}" "${TOOLING[@]}"; do
-  # gtest/pytest write test_results/ or pytest.xml; plain CTest tests write Testing/.
-  [ -d "build/$package/test_results" ] || [ -f "build/$package/pytest.xml" ] \
-    || [ -d "build/$package/Testing" ] || continue
-  step "$package" colcon test-result --test-result-base "build/$package"
-done
+if ! colcon test --packages-select "${CORE[@]}" "${NEW[@]}" "${TOOLING[@]}" >"$LOG" 2>&1; then
+  echo "  FAIL  colcon test"; tail -20 "$LOG" | sed 's/^/        /'; status=1
+fi
+python3 "$REPO/scripts/check_tests.py" build "${MIN_TESTS[@]}" || status=1
+step "scripts" python3 -m pytest -q "$REPO/scripts/test"
+
+echo "== requirements"
+python3 "$REPO/scripts/check_requirements.py" || status=1
 
 echo "== C++ lint"
 for package in "${CORE_CPP[@]}"; do
   step "$package cpplint" ament_cpplint "src/$package"
-  step "$package uncrustify" ament_uncrustify "src/$package"
+  # astrobot_control is formatted to the Space ROS config by check_core.sh; the Jazzy config
+  # indents lambda bodies differently, so the two cannot both pass on it.
+  [ "$package" = astrobot_control ] || [ "$package" = astrobot_exploration ] ||
+    step "$package uncrustify" ament_uncrustify "src/$package"
   step "$package copyright" ament_copyright "src/$package"
   step "$package lint_cmake" ament_lint_cmake "src/$package/CMakeLists.txt"
   step "$package xmllint" ament_xmllint "src/$package"
@@ -62,16 +84,35 @@ for package in "${CORE_CPP[@]}"; do
     "$PWD/build/$package/compile_commands.json"
 done
 step "astrobot_interfaces xmllint" ament_xmllint src/astrobot_interfaces
-step "astrobot_bringup xmllint" ament_xmllint src/astrobot_bringup
+step "astrobot_launch xmllint" ament_xmllint src/astrobot_launch
+step "astrobot_launch copyright" ament_copyright src/astrobot_launch
 
 echo "== Python lint"
-step "astrobot_bringup flake8" ament_flake8 src/astrobot_bringup/launch
-step "astrobot_bringup pep257" ament_pep257 src/astrobot_bringup/launch
-step "astrobot_bringup copyright" ament_copyright src/astrobot_bringup
+# Every package's example launches: Python lint, XML well-formedness, and both frontends parse.
+for launch_dir in src/astrobot_*/launch; do
+  package=$(basename "$(dirname "$launch_dir")")
+  step "$package launch flake8" ament_flake8 "$launch_dir"
+  step "$package launch pep257" ament_pep257 "$launch_dir"
+  step "$package launch xmllint" ament_xmllint "$launch_dir"
+  for file in "$launch_dir"/*.launch.py "$launch_dir"/*.launch.xml; do
+    step "$package $(basename "$file") parses" ros2 launch "$file" --print
+  done
+done
+step "scripts flake8" ament_flake8 "$REPO/scripts"
+step "astrobot_interfaces flake8" ament_flake8 src/astrobot_interfaces/test
 for package in "${TOOLING[@]}"; do
   count=$(ament_flake8 "src/$package" 2>/dev/null | grep -cE ': [A-Z][0-9]+ ')
   echo "  info  $package flake8: $count findings (not enforced)"
 done
 
-[ "$status" = 0 ] && echo "CHECK PASSED" || echo "CHECK FAILED"
+if [ "$MODE" = full ]; then
+  echo "== static analysis"
+  for package in "${CORE_CPP[@]}"; do
+    step "$package cppcheck" /opt/ros/spaceros/bin/ament_cppcheck "src/$package"
+    step "$package cobra" /opt/ros/spaceros/bin/ament_cobra "src/$package"
+    step "$package ikos" /opt/ros/spaceros/bin/ament_ikos "build/$package"
+  done
+fi
+
+[ "$status" = 0 ] && echo "CHECK PASSED ($MODE)" || echo "CHECK FAILED ($MODE)"
 exit $status

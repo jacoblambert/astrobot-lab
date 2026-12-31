@@ -1,0 +1,25 @@
+# astrobot_lio and its supervisor on the simulated rover (rover.launch.py).
+# The wildcard matters: the supervisor hosts the estimator node ("lio") in its own process, and
+# both take their parameters from this file.
+/**:
+  ros__parameters:
+    # Lunar gravity (m/s^2). No default: the estimator refuses to start without it.
+    gravity: 1.62
+    # base_link <- sensor: x y z (m) roll pitch yaw (rad). Same mounts as robot.yaml.
+    base_from_imu: [0.2639997454584382, 0.017281134465747527, 0.26247012433535266, 0.0, 0.0, 3.141592653589793]
+    base_from_lidar: [0.4, 0.0, 0.45, 0.0, 0.0, 0.0]
+    # Accelerometer white noise, m/s^2 per sqrt(Hz). The simulated IMU differentiates the
+    # physics velocity at 60 Hz: wheel contacts show as jolts of 0.2 to 1 m/s^2 (peaks of 7)
+    # around a gravity of 1.62. With the default (0.01, a real MEMS IMU on a smooth ride) the
+    # filter puts those jolts into its gravity and bias states: on the recorded seeds the map
+    # tilted by up to 4.8 degrees for 10 s after the first turn; with 0.1, 0.9 at most.
+    accel_noise: 0.1
+    # Above the rover's limit (0.18 m/s): bounds the estimator's velocity.
+    max_speed: 0.25
+    # Sweep handed to the ground map (lio/registered_sweep). 0: the 0.10 m cloud the estimator
+    # adds to its own map; above 0: a separate cloud at that cell size (m), out to sweep_range.
+    # On the rough-world drive 0.05 and 0.03 found the same rocks as 0.10.
+    sweep_downsample: 0.0
+    sweep_range: 10.0
+    # Under the 0.1 stack the transforms come from map_to_odom_tf and the simulator's odometry.
+    publish_tf: false

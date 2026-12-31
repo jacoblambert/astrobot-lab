@@ -2,19 +2,26 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>astrobot_sim</name>
-  <version>0.1.0</version>
-  <description>Simulation-only nodes driven by ground truth: synthetic RTK and GT diagnostics. Not flight code.</description>
+  <version>0.2.0</version>
+  <description>Simulation tooling beside the rover (sim_tooling.launch.py): ground-truth diagnostics and occupancy-grid views of the ground map for the scorer and the Ops console. Not flight code.</description>
   <maintainer email="opensourcesystems@support.com">Jacob Lambert</maintainer>
   <license>Apache-2.0</license>
 
   <exec_depend>action_msgs</exec_depend>
+  <exec_depend>astrobot_interfaces</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
-  <exec_depend>nav2_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
 
+  <exec_depend>astrobot_lio</exec_depend>
+  <exec_depend>astrobot_localization</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch_xml</exec_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>

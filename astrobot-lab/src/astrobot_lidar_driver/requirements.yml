@@ -1,0 +1,29 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: LDR-01
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The driver drops returns inside the configured box (base frame) and outside the range limits, and nothing else"
+    test: "Returns on the chassis, nearer than the minimum and beyond the maximum are dropped; the others pass unchanged"
+  - id: LDR-02
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "Every published point carries its own time: the sweep is stamped at its first return on the ROS clock and each point holds its offset from that stamp, in time order"
+    test: "A raw scan on the sensor's clock comes out stamped on the header's clock with offsets 0 to the scan length, sorted"
+  - id: LDR-03
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "The same scan is also published as time slices in the terrain's chunk format, with one capture identity per driver run and consecutive sequence numbers"
+    test: "A scan splits into slices by time, each stamped at its middle, sequences consecutive, no return lost or repeated, intensity never zero"
+  - id: LDR-04
+    status: active
+    module: "M2"
+    origin: roadmap-0.2
+    text: "A raw scan whose layout is not the expected one is refused whole, with the reason"
+    test: "A missing field, a wrong type and a truncated buffer are each refused"

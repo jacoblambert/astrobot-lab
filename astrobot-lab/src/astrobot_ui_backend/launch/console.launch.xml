@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Ops console backend (FastAPI + WebSocket on host:port); XML twin of console.launch.py.
+
+    ros2 launch astrobot_ui_backend console.launch.xml [gt_scene_path:=<run>/natural_scene.json]
+
+  Then run the frontend from ui/astrobot-console (npm run dev).
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="host" default="0.0.0.0"/>
+  <arg name="port" default="8080"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="gt_scene_path" default=""
+       description="sim scene inventory (natural_scene.json): GT rock overlay"/>
+  <node pkg="astrobot_ui_backend" exec="ui_backend" name="ui_backend"
+        namespace="$(var robot_namespace)" output="screen"
+        args="--host $(var host) --port $(var port) --robot-namespace $(var robot_namespace)">
+    <param name="gt_scene_path" value="$(var gt_scene_path)" type="str"/>
+    <param name="use_sim_time" value="$(var use_sim_time)" type="bool"/>
+  </node>
+</launch>

@@ -11,3 +11,11 @@ uint8 state
 bool motion_permitted
 builtin_interfaces/Time last_pose_stamp
 string reason
+# What the supervisor asks of the mission, and its estimate of the horizontal position error in
+# the map (m; 0 while not tracking). Set by the 0.2 supervisor.
+uint8 RECOVERY_NONE=0
+uint8 RECOVERY_STOP=1
+uint8 RECOVERY_LOOK_AROUND=2
+uint8 RECOVERY_RETURN_TO_ANCHOR=3
+uint8 recovery
+float32 position_error

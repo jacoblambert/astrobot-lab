@@ -1,0 +1,21 @@
+# A path from start to goal on the ground map's cost, both in the map frame (astrobot_planning).
+# One call is bounded (a few tens of milliseconds), so this is a service, not an action.
+geometry_msgs/PoseStamped start
+geometry_msgs/PoseStamped goal
+---
+uint8 OK=0
+uint8 START_BLOCKED=1   # the start stands on a lethal cell
+uint8 GOAL_BLOCKED=2    # no cell within the goal tolerance can be stood on
+uint8 NO_PATH=3         # the goal cannot be reached from the start
+uint8 TOO_FAR=4         # start and goal do not fit one search window
+uint8 BUDGET=5          # the search budget ran out
+uint8 NO_MAP=6          # no cost tile has been received
+uint8 code
+# Points every 0.1 m, each headed along the path; empty unless code is OK.
+nav_msgs/Path path
+float32 length            # m
+float32 cost              # length plus the weighted cost of the ground driven
+float32 unknown_fraction  # share of the path on ground not yet observed
+float32 min_clearance     # nearest lethal cell along the path, m (capped at the soft radius)
+float32 max_cell_cost     # highest known cell cost along the path
+uint64 map_revision       # revision of the newest tile the path was planned on

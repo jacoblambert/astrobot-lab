@@ -12,4 +12,4 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Simulation-only nodes driven by ground truth (synthetic RTK, GT diagnostics)."""
+"""Simulation-only nodes driven by ground truth (GT diagnostics, map views)."""

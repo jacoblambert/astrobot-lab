@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Ground map and cost on its own.
+
+    ros2 launch astrobot_groundmap groundmap.launch.xml
+
+  Reads lio/registered_sweep, lio/keyframe_correction and lio/status; writes
+  groundmap/local, groundmap/tiles and groundmap/status.
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <group>
+    <push_ros_namespace namespace="$(var robot_namespace)"/>
+    <node pkg="astrobot_groundmap" exec="groundmap" output="screen">
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+  </group>
+</launch>

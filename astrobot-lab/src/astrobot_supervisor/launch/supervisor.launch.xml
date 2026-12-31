@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  Localization supervisor (it hosts the astrobot_lio estimator) and system monitor.
+
+    ros2 launch astrobot_supervisor supervisor.launch.xml
+
+  Reads imu_physics and lidar_selected/points; writes lio/*, localization/status and
+  system/health.
+-->
+<launch>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <group>
+    <push_ros_namespace namespace="$(var robot_namespace)"/>
+    <node pkg="astrobot_supervisor" exec="localization_supervisor" output="screen">
+      <param from="$(find-pkg-share astrobot_lio)/config/lio.yaml"/>
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+      <remap from="imu" to="imu_physics"/>
+      <remap from="points" to="lidar_selected/points"/>
+    </node>
+    <node pkg="astrobot_supervisor" exec="system_monitor" output="screen">
+      <param from="$(find-pkg-share astrobot_supervisor)/config/system_monitor.yaml"/>
+      <param name="use_sim_time" value="$(var use_sim_time)"/>
+    </node>
+  </group>
+</launch>

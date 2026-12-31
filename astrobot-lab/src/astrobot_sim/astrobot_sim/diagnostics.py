@@ -31,8 +31,8 @@ from typing import Any
 import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatusArray
+from astrobot_interfaces.action import NavigateTo
 from geometry_msgs.msg import PoseStamped, Twist
-from nav2_msgs.action import NavigateToPose
 from nav_msgs.msg import OccupancyGrid, Path
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -91,7 +91,7 @@ class DiagnosticsNode(Node):
         self.goal_radius_m = float(self.declare_parameter("goal_radius_m", 0.75).value)
         self.progress_timeout_sec = float(self.declare_parameter("progress_timeout_sec", 35.0).value)
         self.progress_epsilon_m = float(self.declare_parameter("progress_epsilon_m", 0.10).value)
-        # The RTK-anchored map frame is world - home (home_xy as in astrobot_bringup/config/sim.yaml).
+        # The RTK-anchored map frame is world - home (home_xy: the yard's corner in the simulator's world).
         home_x, home_y = (float(v) for v in self.declare_parameter("home_xy", [-20.0, -20.0]).value)
 
         self.maps: dict[str, OccupancyGrid] = {}
@@ -120,17 +120,17 @@ class DiagnosticsNode(Node):
         }.items():
             self.create_subscription(OccupancyGrid, topic, lambda msg, key=name: self._map_cb(key, msg), 2)
 
-        self.create_subscription(Path, "plan", self._path_cb, 5)
+        self.create_subscription(Path, "follow_path/path", self._path_cb, 5)
         self.create_subscription(PoseStamped, "exploration/selected_goal", self._selected_goal_cb, 10)
         self.create_subscription(String, "exploration/status", self._status_cb, 10)
         self.create_subscription(PoseStamped, "/gt/base_link_pose", self._gt_pose_cb, 10)
         self.create_subscription(PoseStamped, "slam/pose_corrected", self._slam_pose_cb, 10)
         self.create_subscription(Twist, "cmd_vel", lambda msg: self._twist_cb(msg, "cmd_vel"), 10)
         self.create_subscription(Twist, "cmd_vel_nav", lambda msg: self._twist_cb(msg, "cmd_vel_nav"), 10)
-        self.create_subscription(GoalStatusArray, "navigate_to_pose/_action/status", self._action_status_cb, 10)
+        self.create_subscription(GoalStatusArray, "navigate_to/_action/status", self._action_status_cb, 10)
         self.create_subscription(
-            NavigateToPose.Impl.FeedbackMessage,
-            "navigate_to_pose/_action/feedback",
+            NavigateTo.Impl.FeedbackMessage,
+            "navigate_to/_action/feedback",
             self._nav_feedback_cb,
             10,
         )
@@ -177,20 +177,16 @@ class DiagnosticsNode(Node):
             for status in msg.status_list[-4:]
         ]
 
-    def _nav_feedback_cb(self, msg: NavigateToPose.Impl.FeedbackMessage) -> None:
+    def _nav_feedback_cb(self, msg: NavigateTo.Impl.FeedbackMessage) -> None:
         feedback = msg.feedback
-        distance = float(feedback.distance_remaining)
+        distance = float(feedback.remaining)
         if self.last_distance_remaining is None or distance < self.last_distance_remaining - self.progress_epsilon_m:
             self.last_progress_at = time.monotonic()
         self.last_distance_remaining = distance
-        pose = feedback.current_pose.pose
         self.nav_feedback = {
             "distance_remaining_m": distance,
-            "recoveries": int(feedback.number_of_recoveries),
-            "navigation_time_sec": int(feedback.navigation_time.sec) + 1e-9 * int(feedback.navigation_time.nanosec),
-            "estimated_time_remaining_sec": int(feedback.estimated_time_remaining.sec)
-            + 1e-9 * int(feedback.estimated_time_remaining.nanosec),
-            "current_pose": [float(pose.position.x), float(pose.position.y), yaw_from_quaternion(pose.orientation)],
+            "goal_distance_m": float(feedback.distance),
+            "plans": int(feedback.plans),
             "seconds_since_progress": float(time.monotonic() - self.last_progress_at),
         }
 

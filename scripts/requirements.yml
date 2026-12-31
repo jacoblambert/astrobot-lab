@@ -1,0 +1,46 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: OPS-01
+    status: active
+    module: "M0"
+    origin: audit-0.1
+    text: "`check.sh` discards the `colcon test` status and skips packages without results: CHECK PASSED is possible with no tests run"
+    test: "Explicit package list with a minimum test count; missing results fail"
+  - id: OPS-02
+    status: planned
+    module: "M0"
+    origin: audit-0.1
+    text: "`run_mission.sh` boot checks pipe `docker logs` into `grep -q` under pipefail; a failed boot can be missed"
+    test: "Log to file, then grep; test with a log over 64 KB"
+  - id: OPS-03
+    status: planned
+    module: "M0"
+    origin: audit-0.1
+    text: "`run_mission.sh` never checks the persistent dev container for leftover stack processes"
+    test: "Preflight aborts on a running stack; teardown waits for exit"
+  - id: OPS-04
+    status: planned
+    module: "M0"
+    origin: audit-0.1
+    text: "Image built from mutable inputs: base tag without digest, unversioned apt packages, git tags"
+    test: "Base pinned by digest, sources by SHA, package list recorded per release"
+  - id: OPS-05
+    status: planned
+    module: "M0"
+    origin: audit-0.1
+    text: "`run_mission.sh` exits 0 on FAIL and on a crashed eval; arguments unquoted into `bash -c`"
+  - id: OPS-08
+    status: planned
+    module: "M0"
+    origin: audit-0.1
+    text: "Both containers privileged, dev container root with the repo mounted read-write"
+  - id: OPS-09
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "Every active requirement traces to a test: the trace check fails on an active requirement without a test, on a test that names an unknown or closed id, and on a duplicate id"

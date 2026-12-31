@@ -1,0 +1,81 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# The LOC entries come from the 0.1 audit of astrobot_localization, which this package replaces
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: LOC-01
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "SLAM-versus-fix disagreement check rarely applies: it compares only with the newest fix and only within 0.1 s of the pose stamp, and fixes that disagree are rejected by the innovation gate first, silently. Divergence then appears 2 s later as `absolute_sensor_outage`, with motion permitted meanwhile. Logic verified; how often the 0.1 s condition fails in live runs is not measured"
+    test: "Health comes from the estimator alone: with no fix, distance since the last closure, degenerate driving and an untied restart add to an error budget; the mission is asked to return at 1 m and motion is held at 5 m; a closure clears it"
+  - id: LOC-02
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "Supervisor needs continuous fixes: at least 10 accepted fixes in the last second to start or restart, and a fault after 2 s without one. `home_only` and `sparse` modes cannot run on this state machine. Verified"
+    test: "Start at home and stay HEALTHY for 600 s without any fix; restart away from home holds motion, then relocalises on the kept map"
+  - id: LOC-04
+    status: active
+    module: "M2, M3"
+    origin: audit-0.1
+    text: "GLIM child is orphaned if the supervisor is killed; the next launch has two SLAM publishers. No parent-death signal or process group"
+    test: "The estimator runs in the supervisor's process: destroying the supervisor leaves no publisher on lio/status"
+  - id: LOC-05
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "Terminal FAULTED from causes that are not localization faults (costmap services late, goal still active, low real-time factor); 30 s wall timeout mixed with sim-time dwell"
+    test: "No sensor data, a terrain fault, for 61 s: no FAULTED, no restart budget used; motion is held until the clock arrives. The supervisor is stepped on the ROS clock only (decision 2026-12-30: no wall-clock pause detection)"
+  - id: LOC-06
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "STARTING and STOPPING have no timeout and no reason; cancel is sent once and its result ignored"
+    test: "A start unanswered for 30 s faults; waiting for standstill for 30 s changes the reason to rover_not_still and logs once; a refused configuration faults with its reason"
+  - id: LOC-07
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "`stop_child` blocks the executor for up to 2 s; exit status discarded"
+    test: "An operator reset brings up a new estimator on its own thread: the reset is answered at once and localization/status keeps arriving while the ROS clock runs (gaps under 0.2 s)"
+  - id: LOC-08
+    status: active
+    module: "M3, M4"
+    origin: audit-0.1
+    text: "`slam/map_integrity` has no publisher in the release tree; a terrain fault reaches the supervisor only as `map_stale`"
+    test: "A terrain fault on terrain/health holds motion and appears as terrain:<reason> within one tick; the terrain side publishes it in M4"
+  - id: LOC-09
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "Restart budget counts only consecutive failures; a healthy-for-one-tick loop is unbounded"
+    test: "Healthy between restarts, the fourth restart within 600 s reaches FAULTED; restarts 300 s apart never do"
+  - id: LOC-10
+    status: active
+    module: "M3"
+    origin: audit-0.1
+    text: "TF node repeats stamps when sim time is slower than 30 Hz wall; TF published during REBUILDING"
+    test: "map -> odom is broadcast by the estimator with each pose: stamps strictly increase and none falls where the estimator had no pose"
+  - id: SUP-01
+    status: active
+    module: "M3"
+    origin: roadmap-0.2
+    text: "When the estimator degrades the supervisor asks the mission for a move before it holds motion: look around when the estimator is degenerate for 3 s or a restarted run is not yet tied to the map, return to known ground when the error budget passes its first limit; motion is held only when the budget is spent, on a terrain fault, or while the estimator has no pose"
+  - id: SUP-02
+    status: active
+    module: "M3"
+    origin: roadmap-0.2
+    text: "FAULTED is left only by the operator's reset, which builds a new estimator and a new map and counts as a new epoch; reports of the estimator being replaced are ignored"
+  - id: SUP-03
+    status: active
+    module: "M3"
+    origin: "user, 2026-12-30"
+    text: "The system monitor tells, for every watched topic, ok, slow (under its rate over a full window), silent (a gap over its limit) and never heard (after a start-up grace) apart, and starts again when the clock jumps back; a watch with nothing to check is refused"
+  - id: SUP-04
+    status: active
+    module: "M3"
+    origin: "user, 2026-12-30"
+    text: "The system monitor node judges rates and silences on the node's clock (the simulation clock in simulation), hears topics without reading them, reports watched nodes missing from the graph, and publishes system/health; nothing in the system subscribes to it or acts on it"

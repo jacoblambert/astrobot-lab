@@ -1,0 +1,15 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: HAR-01
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "A node test runs the node under test in one thread with a simulated clock it controls, records what the node publishes and publishes what the node subscribes to"
+  - id: HAR-02
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "A node test can script an action server: succeed, abort, reject, wait for an explicit finish, honour or refuse a cancel, and accept a goal without ever producing a result"

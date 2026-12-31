@@ -12,14 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#pragma once
-#include <optional>
+#ifndef ASTROBOT_EXPLORATION__MISSION_STRATEGY_HPP_
+#define ASTROBOT_EXPLORATION__MISSION_STRATEGY_HPP_
+#include <optional>  // NOLINT(build/include_order): cpplint 0.11 takes it for a C header
+
 #include <string>
 #include <vector>
 
-#include <rclcpp/node.hpp>
-
 #include "astrobot_exploration/mission_planner.hpp"
+#include "rclcpp/node.hpp"
 
 namespace astrobot_exploration
 {
@@ -38,7 +39,8 @@ struct MissionContext
 //
 // To add a mission: subclass this, export it in plugins.xml, and select it with the
 // `mission_plugin` parameter (docs/extending.md).
-class MissionStrategy {
+class MissionStrategy
+{
 public:
   virtual ~MissionStrategy() = default;
   // Declare and read the strategy's own parameters.
@@ -58,3 +60,5 @@ public:
 };
 
 }  // namespace astrobot_exploration
+
+#endif  // ASTROBOT_EXPLORATION__MISSION_STRATEGY_HPP_

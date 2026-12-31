@@ -1,0 +1,40 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+# Entries from the 0.1 audit keep their ledger id
+# (research/docs/reviews/2026-12-26-audit-0.1.md on the development branch).
+requirements:
+  - id: LOC-03
+    status: planned
+    module: "M2"
+    origin: audit-0.1
+    text: "Position-only fixes are dropped: yaw variance must be below 0.1. Blocks any mode without a compass. Verified"
+    test: "The supervisor takes no fixes. The optional absolute prior of the estimator, when it is wired as an input, accepts position without heading"
+  - id: LOC-11
+    status: closed
+    module: "retired with the 0.1 supervisor: the 0.2 supervisor does not read the cost map"
+    origin: audit-0.1
+    text: "`map()` has no future-stamp tolerance; older map overwrites the stamp (`supervisor_core.cpp:278`, `:303`)"
+  - id: LOC-12
+    status: closed
+    module: "retired with the 0.1 supervisor: the estimator finds its own attitude from the full gravity vector"
+    origin: audit-0.1
+    text: "Stationary reference yaw uses only qz and qw (`supervisor_core.cpp:346`)"
+  - id: LOC-13
+    status: active
+    module: "M2, M3"
+    origin: audit-0.1
+    text: "Gravity reference from `imu`, estimator on `imu_physics`; 1.62 hard-coded"
+    test: "The estimator takes gravity as a required parameter and reads one IMU topic; the supervisor reads none. Without gravity the estimator does not configure"
+  - id: LOC-14
+    status: closed
+    module: "child process retired by M3"
+    origin: audit-0.1
+    text: "Run directories under `/tmp` never deleted; `config_odometry_cpu.json` hard-coded (`child_config.cpp:70`)"
+  - id: LOC-15
+    status: planned
+    module: "M3"
+    origin: audit-0.1
+    text: "Test hooks public on the production class (`supervisor_core.hpp:150-157`)"
+    test: "The 0.2 supervisor has no test hooks; closes when the 0.1 class is removed at Gate 1"

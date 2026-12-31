@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>astrobot_interfaces</name><version>0.1.0</version>
+  <name>astrobot_interfaces</name><version>0.2.0</version>
   <description>Localization health and map epoch interfaces.</description>
   <maintainer email="opensourcesystems@support.com">Jacob Lambert</maintainer><license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend><build_depend>rosidl_default_generators</build_depend>
@@ -8,5 +8,11 @@
   <member_of_group>rosidl_interface_packages</member_of_group>
   <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>action_msgs</depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>rosidl_runtime_py</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

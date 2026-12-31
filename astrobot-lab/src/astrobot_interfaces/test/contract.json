@@ -1,0 +1,321 @@
+{
+  "action/FollowPath.Feedback": {
+    "constants": {},
+    "fields": {
+      "offset": "float",
+      "remaining": "float",
+      "state": "uint8"
+    }
+  },
+  "action/FollowPath.Goal": {
+    "constants": {},
+    "fields": {
+      "path": "nav_msgs/Path"
+    }
+  },
+  "action/FollowPath.Result": {
+    "constants": {
+      "BLOCKED": 1,
+      "CANCELED": 4,
+      "INVALID": 6,
+      "NO_PROGRESS": 2,
+      "REACHED": 0,
+      "REPLACED": 5,
+      "STALE": 3
+    },
+    "fields": {
+      "code": "uint8",
+      "remaining": "float"
+    }
+  },
+  "action/NavigateTo.Feedback": {
+    "constants": {},
+    "fields": {
+      "distance": "float",
+      "plans": "uint16",
+      "remaining": "float"
+    }
+  },
+  "action/NavigateTo.Goal": {
+    "constants": {},
+    "fields": {
+      "goal": "geometry_msgs/PoseStamped"
+    }
+  },
+  "action/NavigateTo.Result": {
+    "constants": {
+      "CANCELED": 3,
+      "GAVE_UP": 2,
+      "INVALID": 6,
+      "NO_PATH": 1,
+      "NO_POSE": 5,
+      "REACHED": 0,
+      "REPLACED": 4
+    },
+    "fields": {
+      "code": "uint8",
+      "distance": "float",
+      "follow_code": "uint8",
+      "plan_code": "uint8",
+      "plans": "uint16"
+    }
+  },
+  "msg/GroundGrid": {
+    "constants": {
+      "COST_LETHAL": 100,
+      "COST_UNKNOWN": 255,
+      "LOCAL": 0,
+      "MAX_CELLS": 65536,
+      "REASON_DROP": 5,
+      "REASON_FLANK": 6,
+      "REASON_GROUND": 1,
+      "REASON_LOW": 2,
+      "REASON_SLOPE": 4,
+      "REASON_STEP": 3,
+      "REASON_UNKNOWN": 0,
+      "TILE": 1
+    },
+    "fields": {
+      "cost": "sequence<uint8, 65536>",
+      "epoch": "uint64",
+      "ground": "sequence<float, 65536>",
+      "header": "std_msgs/Header",
+      "height": "uint32",
+      "kind": "uint8",
+      "origin_x": "double",
+      "origin_y": "double",
+      "reason": "sequence<uint8, 65536>",
+      "relief": "sequence<float, 65536>",
+      "resolution": "float",
+      "revision": "uint64",
+      "roughness": "sequence<float, 65536>",
+      "slope_x": "sequence<float, 65536>",
+      "slope_y": "sequence<float, 65536>",
+      "spread": "sequence<float, 65536>",
+      "tile_x": "int32",
+      "tile_y": "int32",
+      "width": "uint32"
+    }
+  },
+  "msg/GroundMapStatus": {
+    "constants": {},
+    "fields": {
+      "add_ms": "float",
+      "bytes": "uint64",
+      "epoch": "uint64",
+      "header": "std_msgs/Header",
+      "local_ms": "float",
+      "patches": "uint32",
+      "patches_dropped": "uint64",
+      "returns_dropped": "uint64",
+      "returns_used": "uint64",
+      "revision": "uint64",
+      "revisions_missed": "uint32",
+      "tiles_ms": "float",
+      "tiles_pending": "uint32"
+    }
+  },
+  "msg/KeyframeCorrection": {
+    "constants": {
+      "MAX_KEYFRAMES": 256
+    },
+    "fields": {
+      "correction": "boolean",
+      "epoch": "uint64",
+      "header": "std_msgs/Header",
+      "keyframes": "sequence<astrobot_interfaces/KeyframePose, 256>",
+      "map_from_odom": "geometry_msgs/Pose",
+      "parent_revision": "uint64",
+      "part": "uint16",
+      "parts": "uint16",
+      "revision": "uint64"
+    }
+  },
+  "msg/KeyframePose": {
+    "constants": {},
+    "fields": {
+      "keyframe_id": "uint64",
+      "map_from_body": "geometry_msgs/Pose",
+      "stamp": "builtin_interfaces/Time"
+    }
+  },
+  "msg/LandmarkObservation": {
+    "constants": {
+      "KIND_ROCK": 0,
+      "KIND_STRUCTURE": 1,
+      "KIND_VISUAL": 2
+    },
+    "fields": {
+      "covariance": "double[9]",
+      "descriptor": "sequence<float, 32>",
+      "epoch": "uint64",
+      "header": "std_msgs/Header",
+      "kind": "uint8",
+      "landmark_id": "uint64",
+      "position": "geometry_msgs/Point",
+      "size": "float",
+      "track_id": "uint64"
+    }
+  },
+  "msg/LioStatus": {
+    "constants": {
+      "DEGENERATE": 2,
+      "INITIALIZING": 0,
+      "LOST": 3,
+      "TRACKING": 1
+    },
+    "fields": {
+      "closures_accepted": "uint32",
+      "closures_rejected": "uint32",
+      "degenerate_directions": "uint8",
+      "distance_since_anchor": "float",
+      "epoch": "uint64",
+      "header": "std_msgs/Header",
+      "keyframes": "uint32",
+      "landmarks": "uint32",
+      "matched_points": "uint32",
+      "observability": "float[6]",
+      "reason": "string",
+      "residual_rms": "float",
+      "sigma": "float[6]",
+      "state": "uint8",
+      "time_since_anchor": "float",
+      "update_ms": "float"
+    }
+  },
+  "msg/LocalizationStatus": {
+    "constants": {
+      "DEGRADED": 2,
+      "FAULTED": 6,
+      "HEALTHY": 1,
+      "REBUILDING": 5,
+      "RECOVERY_LOOK_AROUND": 2,
+      "RECOVERY_NONE": 0,
+      "RECOVERY_RETURN_TO_ANCHOR": 3,
+      "RECOVERY_STOP": 1,
+      "REINITIALIZING": 4,
+      "STARTING": 0,
+      "STOPPING": 3
+    },
+    "fields": {
+      "epoch": "uint64",
+      "header": "std_msgs/Header",
+      "last_pose_stamp": "builtin_interfaces/Time",
+      "motion_permitted": "boolean",
+      "position_error": "float",
+      "reason": "string",
+      "recovery": "uint8",
+      "state": "uint8"
+    }
+  },
+  "msg/RegisteredSweep": {
+    "constants": {
+      "MAX_POINTS": 131072
+    },
+    "fields": {
+      "epoch": "uint64",
+      "gravity_in_body": "geometry_msgs/Vector3",
+      "header": "std_msgs/Header",
+      "is_keyframe": "boolean",
+      "keyframe_from_body": "geometry_msgs/Pose",
+      "keyframe_id": "uint64",
+      "odom_from_body": "geometry_msgs/Pose",
+      "points": "sequence<float, 393216>",
+      "sweep_id": "uint64"
+    }
+  },
+  "msg/SlamFramePose": {
+    "constants": {},
+    "fields": {
+      "deskew_recomputed": "boolean",
+      "frame_id": "int64",
+      "imu_from_lidar": "geometry_msgs/Pose",
+      "map_from_imu": "geometry_msgs/Pose",
+      "measurement_stamp": "builtin_interfaces/Time",
+      "submap_id": "int64"
+    }
+  },
+  "msg/SlamObservation": {
+    "constants": {},
+    "fields": {
+      "frame": "astrobot_interfaces/SlamFramePose",
+      "localization_epoch": "uint64",
+      "points": "sensor_msgs/PointCloud2",
+      "preprocessing_lossy": "boolean",
+      "revision": "uint64",
+      "session_id": "string"
+    }
+  },
+  "msg/SlamRevision": {
+    "constants": {
+      "GLOBAL": 3,
+      "ODOM": 1,
+      "SUBMAP": 2
+    },
+    "fields": {
+      "frames": "sequence<astrobot_interfaces/SlamFramePose>",
+      "full_snapshot": "boolean",
+      "header": "std_msgs/Header",
+      "kind": "uint8",
+      "localization_epoch": "uint64",
+      "parent_revision": "uint64",
+      "revision": "uint64",
+      "session_id": "string"
+    }
+  },
+  "srv/ComputePath.Request": {
+    "constants": {},
+    "fields": {
+      "goal": "geometry_msgs/PoseStamped",
+      "start": "geometry_msgs/PoseStamped"
+    }
+  },
+  "srv/ComputePath.Response": {
+    "constants": {
+      "BUDGET": 5,
+      "GOAL_BLOCKED": 2,
+      "NO_MAP": 6,
+      "NO_PATH": 3,
+      "OK": 0,
+      "START_BLOCKED": 1,
+      "TOO_FAR": 4
+    },
+    "fields": {
+      "code": "uint8",
+      "cost": "float",
+      "length": "float",
+      "map_revision": "uint64",
+      "max_cell_cost": "float",
+      "min_clearance": "float",
+      "path": "nav_msgs/Path",
+      "unknown_fraction": "float"
+    }
+  },
+  "srv/GetSlamSnapshot.Request": {
+    "constants": {},
+    "fields": {}
+  },
+  "srv/GetSlamSnapshot.Response": {
+    "constants": {},
+    "fields": {
+      "reason": "string",
+      "snapshot": "astrobot_interfaces/SlamRevision",
+      "success": "boolean"
+    }
+  },
+  "srv/ResetMap.Request": {
+    "constants": {},
+    "fields": {
+      "epoch": "uint64",
+      "minimum_stamp": "builtin_interfaces/Time"
+    }
+  },
+  "srv/ResetMap.Response": {
+    "constants": {},
+    "fields": {
+      "epoch": "uint64",
+      "reason": "string",
+      "success": "boolean"
+    }
+  }
+}

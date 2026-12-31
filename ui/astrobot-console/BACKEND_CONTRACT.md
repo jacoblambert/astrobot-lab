@@ -1,7 +1,7 @@
 # Astrobot Console Backend Contract
 
 The frontend consumes `astrobot.console.v1` from `WS /ws/telemetry` (a frame every 0.5 s) and
-`GET /api/state`. The backend is `astrobot_ui_backend` (`ros2 launch astrobot_bringup
+`GET /api/state`. The backend is `astrobot_ui_backend` (`ros2 launch astrobot_ui_backend
 console.launch.py`); all topics below are relative to the robot namespace (`/astrobot_0`) unless
 they start with `/`.
 

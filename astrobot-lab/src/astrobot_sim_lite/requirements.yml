@@ -1,0 +1,41 @@
+# Requirements of this package. Checked by scripts/check_requirements.py.
+#   status: planned  -> recorded, no test yet (must be empty before a release)
+#           active   -> at least one test must carry "Covers: <id>"
+#           closed   -> retired with its reason
+requirements:
+  - id: SIL-01
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "A synthetic world, an IMU stream and a LiDAR sweep are deterministic from their seed, independent of the platform and of the order in which sweeps are generated"
+  - id: SIL-02
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "Ray casting returns the first intersection with the surface (ground relief, rocks, boxes), to within one height-grid cell on vertical faces and 1 cm elsewhere, and no return when the ray leaves the world or exceeds the maximum range"
+  - id: SIL-03
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "A rover trajectory stays within the speed and acceleration limits, ends each segment exactly, follows the ground height and tilts with the ground slope"
+  - id: SIL-04
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "IMU measurements are consistent with the trajectory: integrating them reproduces the pose, the lever arm to the base is included, gravity is lunar by default, and noise, bias, bias walk and a bias step can be injected"
+  - id: SIL-05
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "The LiDAR has the scan pattern of the simulated sensor (32 rings in three bands, 1999 columns, 10 Hz), every point is measured from the sensor pose at its own time, and range noise and dropouts can be injected"
+  - id: SIL-07
+    status: active
+    module: "M0"
+    origin: roadmap-0.2
+    text: "The IMU can carry what a physics engine's IMU shows on OmniLRS: wheel-contact jolts while moving (nearly white, heavy-tailed, about 0.45 m/s2 and 0.025 rad/s per axis at 60 Hz, a sixth at rest, integrating to nothing) and an accelerometer reported one sample late"
+  - id: SIL-06
+    status: planned
+    module: "M0"
+    origin: roadmap-0.2
+    text: "A synthetic sweep of a known scene matches a sweep recorded in OmniLRS within sensor noise (ring elevations, azimuth direction and origin, timing)"
+    test: "Record one sweep and the ground truth of a simple scene in Isaac Sim; compare ranges per ring and column. The scan pattern itself was checked against the OmniLRS source (selected_nav_lidar.py)"

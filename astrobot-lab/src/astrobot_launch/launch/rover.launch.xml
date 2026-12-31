@@ -1,0 +1,82 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Jacob Lambert
+  Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+-->
+<!--
+  The rover's own software: nothing here but core packages (XML twin of rover.launch.py).
+
+    ros2 launch astrobot_launch rover.launch.xml mission:=explore_radius
+
+  Inputs: imu_physics and lidar_selected/points (lidar:=rtx adds the driver that makes them
+  from raw RTX scans). Output: cmd_vel. The estimator and what reads it start after
+  slam_start_delay, the mission after mission_start_delay.
+-->
+<launch>
+  <arg name="mission" default="explore_radius"
+       description="explore_radius | sample_return | teleop_click"/>
+  <arg name="mission_params"
+       default="$(find-pkg-share astrobot_exploration)/config/$(var mission).yaml"/>
+  <arg name="robot_namespace" default="astrobot_0"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="robot_config" default="$(find-pkg-share astrobot_launch)/config/robot.yaml"/>
+  <arg name="lio_config" default="$(find-pkg-share astrobot_lio)/config/lio.yaml"/>
+  <arg name="mux_config" default="$(find-pkg-share astrobot_control)/config/command_mux.yaml"/>
+  <arg name="monitor_config"
+       default="$(find-pkg-share astrobot_supervisor)/config/system_monitor.yaml"/>
+  <arg name="lidar" default="physx" description="physx | rtx"/>
+  <arg name="slam_start_delay" default="15.0"/>
+  <arg name="mission_start_delay" default="35.0"/>
+  <arg name="start_mission" default="true"/>
+  <arg name="mosaic_half_extent_m" default="30.0"/>
+
+  <timer period="$(var slam_start_delay)">
+    <group>
+      <push_ros_namespace namespace="$(var robot_namespace)"/>
+      <node pkg="astrobot_lidar_driver" exec="rtx_lidar_driver" output="screen"
+            if="$(eval '\'$(var lidar)\' == \'rtx\'')">
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+      </node>
+      <!-- No name here: a name would also rename the estimator node this process hosts. -->
+      <node pkg="astrobot_supervisor" exec="localization_supervisor" output="screen">
+        <param from="$(var lio_config)"/>
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+        <remap from="imu" to="imu_physics"/>
+        <remap from="points" to="lidar_selected/points"/>
+      </node>
+      <node pkg="astrobot_groundmap" exec="groundmap" output="screen">
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+      </node>
+      <node pkg="astrobot_planning" exec="planner" output="screen">
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+      </node>
+      <node pkg="astrobot_control" exec="path_tracker" output="screen">
+        <param from="$(var robot_config)"/>
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+      </node>
+      <node pkg="astrobot_control" exec="command_mux" name="command_mux" output="screen">
+        <param from="$(var robot_config)"/>
+        <param from="$(var mux_config)"/>
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+      </node>
+      <node pkg="astrobot_supervisor" exec="system_monitor" output="screen">
+        <param from="$(var monitor_config)"/>
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+      </node>
+    </group>
+  </timer>
+
+  <timer period="$(var mission_start_delay)">
+    <group if="$(var start_mission)">
+      <push_ros_namespace namespace="$(var robot_namespace)"/>
+      <node pkg="astrobot_exploration" exec="exploration_manager" name="exploration_manager"
+            output="screen">
+        <param from="$(var mission_params)"/>
+        <param name="use_sim_time" value="$(var use_sim_time)"/>
+        <param name="map_source" value="ground_tiles"/>
+        <param name="pose_source" value="odometry"/>
+        <param name="mosaic_half_extent_m" value="$(var mosaic_half_extent_m)" type="float"/>
+      </node>
+    </group>
+  </timer>
+</launch>
